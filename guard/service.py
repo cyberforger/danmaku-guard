@@ -15,7 +15,7 @@ from guard.config import SecretStore, Settings
 from guard.fastpath import is_trivially_safe, normalize_text
 from guard.store import Store
 
-MAX_BATCH_INPUT_CHARACTERS = 24000
+MAX_BATCH_INPUT_CHARACTERS = 40000
 
 
 def _comment_timestamp(comment: dict) -> float:

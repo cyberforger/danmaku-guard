@@ -104,8 +104,9 @@ class Store:
         return dict(row) if row else None
 
     def next_job(self) -> dict | None:
+        # Prioritize the most recently opened episode so episode-switching in Kazumi isn't blocked.
         row = self.db.execute(
-            "SELECT * FROM jobs WHERE state='queued' ORDER BY created LIMIT 1"
+            "SELECT * FROM jobs WHERE state='queued' ORDER BY fetched DESC LIMIT 1"
         ).fetchone()
         if not row:
             return None

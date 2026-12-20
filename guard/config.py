@@ -38,7 +38,7 @@ class Settings:
     preset_id: str = "zhipu-free"
     base_url: str = "https://open.bigmodel.cn/api/paas/v4"
     model: str = "glm-4-flash"
-    batch_size: int = 180
+    batch_size: int = 400
     first_batch_size: int = 64
     concurrency: int = 4
     timeout_seconds: int = 45

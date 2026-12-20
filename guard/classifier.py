@@ -5,6 +5,7 @@ import asyncio
 import json
 import random
 import re
+import time
 from typing import Any
 
 import httpx
@@ -139,6 +140,7 @@ class HttpClassifier:
 
     def __init__(self, client: httpx.AsyncClient | None = None):
         self._external_client = client is not None
+        self._cooldown_until: float = 0.0
         self._client = client or httpx.AsyncClient(
             limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
             follow_redirects=True,
@@ -180,8 +182,12 @@ class HttpClassifier:
         payload: dict[str, Any],
         timeout: float,
     ) -> httpx.Response:
-        max_attempts = 4
+        max_attempts = 5
+        backoff_steps = (2.5, 5.0, 10.0, 18.0)
         for attempt in range(max_attempts):
+            wait = self._cooldown_until - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait + random.uniform(0, 0.25))
             try:
                 response = await self._client.post(
                     url,
@@ -210,12 +216,15 @@ class HttpClassifier:
                 )
 
             retry_after = response.headers.get("retry-after")
-            delay = 1.2 * (2**attempt) + random.uniform(0, 0.4)
+            step = backoff_steps[min(attempt, len(backoff_steps) - 1)]
+            delay = step + random.uniform(0, 0.5)
             if retry_after:
                 try:
-                    delay = min(15.0, max(0.5, float(retry_after)))
+                    delay = min(30.0, max(0.01, float(retry_after)))
                 except ValueError:
                     pass
+            if response.status_code == 429:
+                self._cooldown_until = max(self._cooldown_until, time.monotonic() + delay)
             await asyncio.sleep(delay)
 
         raise ClassifierError("AI 接口请求失败。")
