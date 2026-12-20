@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="guard-token" content="__GUARD_TOKEN__">
+  <meta name="proxy-port" content="__PROXY_PORT__">
+  <title>Danmaku Guard · AI 弹幕防剧透</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3L23 6.5V13.2C23 18.7 19.2 23.1 14 25C8.8 23.1 5 18.7 5 13.2V6.5L14 3Z"/>
+            <path d="M9.5 12.2H18.5"/>
+            <path d="M11 16.2H16.5"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>Danmaku Guard</h1>
+          <span class="version-tag" id="version-tag">v0.2.0</span>
+        </div>
+      </div>
+
+      <nav class="primary-nav" role="tablist" aria-label="主导航">
+        <button type="button" class="nav-tab" id="nav-tasks" role="tab" aria-selected="true" aria-controls="panel-tasks" data-panel="tasks">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="12" rx="2.5"/>
+            <path d="M7 8.5H13M7 11.8H11"/>
+          </svg>
+          <span>监控与任务</span>
+        </button>
+        <button type="button" class="nav-tab" id="nav-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-panel="ai" tabindex="-1">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 2.8L12.1 7.4L17.2 8.1L13.5 11.5L14.4 16.6L10 14.1L5.6 16.6L6.5 11.5L2.8 8.1L7.9 7.4L10 2.8Z"/>
+          </svg>
+          <span>AI 与加速</span>
+        </button>
+        <button type="button" class="nav-tab" id="nav-connect" role="tab" aria-selected="false" aria-controls="panel-connect" data-panel="connect" tabindex="-1">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8.5 11.5L11.5 8.5"/>
+            <path d="M11 6.5L12.5 5A2.8 2.8 0 0 1 16.5 9L15 10.5"/>
+            <path d="M9 13.5L7.5 15A2.8 2.8 0 0 1 3.5 11L5 9.5"/>
+          </svg>
+          <span>接入方式</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="connection-pill" class="status-pill" role="status">
+          <span class="status-dot"></span>
+          <span id="connection-text">连接中…</span>
+        </span>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="切换日间或夜间主题" title="切换日间 / 夜间主题">
+          <svg id="icon-sun" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.5"/>
+            <path d="M10 2.5V4.2M10 15.8V17.5M2.5 10H4.2M15.8 10H17.5M4.7 4.7L5.9 5.9M14.1 14.1L15.3 15.3M15.3 4.7L14.1 5.9M5.9 14.1L4.7 15.3"/>
+          </svg>
+          <svg id="icon-moon" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M16.2 12.6A6.8 6.8 0 0 1 7.4 3.8A6.8 6.8 0 1 0 16.2 12.6Z"/>
+          </svg>
+        </button>
+        <button type="button" id="stop-service" class="btn btn-quiet">停止服务</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Onboarding notice when AI API key is missing -->
+      <section id="setup-banner" class="setup-banner" hidden>
+        <div class="setup-banner-copy">
+          <strong>先配置一个免费 AI 接口即可开始防剧透</strong>
+          <p>支持智谱、硅基流动、Google Gemini 等官方免费额度，或本地 Ollama / LM Studio，30 秒完成配置。</p>
+        </div>
+        <button type="button" id="go-setup" class="btn btn-primary">前往配置 AI</button>
+      </section>
+
+      <!-- TAB 1: Tasks & Monitor -->
+      <section id="panel-tasks" class="tab-panel" role="tabpanel" aria-labelledby="nav-tasks">
+        <div class="metrics-strip" aria-label="过滤统计">
+          <div class="metric-cell">
+            <span class="metric-label">已拦截剧透</span>
+            <strong class="metric-value is-coral" id="stat-hidden">0</strong>
+            <span class="metric-sub" id="stat-hidden-rate">保护中</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">安全放行</span>
+            <strong class="metric-value is-mint" id="stat-kept">0</strong>
+            <span class="metric-sub" id="stat-jobs">0 个已完成任务</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">本地快筛免 AI</span>
+            <strong class="metric-value is-sky" id="stat-fastpath">0%</strong>
+            <span class="metric-sub" id="stat-fastpath-count">0 条零耗时放行</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">平均处理耗时</span>
+            <strong class="metric-value" id="stat-latency">—</strong>
+            <span class="metric-sub" id="stat-active-model">未配置模型</span>
+          </div>
+        </div>
+
+        <section class="surface task-surface">
+          <div class="surface-head">
+            <div class="sub-tabs" role="tablist" aria-label="任务视图">
+              <button type="button" id="tab-current" class="sub-tab" role="tab" aria-selected="true" aria-controls="job-panel">
+                当前任务 <span class="tab-badge" id="count-current">0</span>
+              </button>
+              <button type="button" id="tab-history" class="sub-tab" role="tab" aria-selected="false" aria-controls="job-panel" tabindex="-1">
+                历史记录 <span class="tab-badge" id="count-history">0</span>
+              </button>
+            </div>
+            <div class="search-box">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5"/>
+                <path d="M13.2 13.2L16.8 16.8"/>
+              </svg>
+              <input id="job-search" type="search" placeholder="搜索视频或集 ID…" aria-label="搜索视频或集 ID" maxlength="100" autocomplete="off">
+            </div>
+          </div>
+
+          <div id="job-panel" role="tabpanel" aria-labelledby="tab-current">
+            <div class="table-wrap">
+              <table class="task-table">
+                <thead>
+                  <tr>
+                    <th>来源与视频</th>
+                    <th>状态</th>
+                    <th>进度</th>
+                    <th>放行 / 拦截</th>
+                    <th>耗时</th>
+                    <th class="col-action">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="jobs-body"></tbody>
+              </table>
+            </div>
+            <div id="empty-state" class="empty-state">加载中…</div>
+          </div>
+
+          <div id="list-error" class="list-error" hidden>
+            <span>任务列表加载失败</span>
+            <button type="button" id="reload-jobs" class="btn btn-secondary btn-sm">重试</button>
+          </div>
+
+          <nav id="pagination" class="pagination" aria-label="任务分页" hidden>
+            <button type="button" id="previous-page" class="btn btn-quiet btn-sm" aria-label="上一页">上一页</button>
+            <span id="page-number" aria-live="polite">1 / 1</span>
+            <button type="button" id="next-page" class="btn btn-quiet btn-sm" aria-label="下一页">下一页</button>
+          </nav>
+        </section>
+
+        <p class="privacy-note">
+          零剧透隐私保护：控制台仅显示状态与数量统计，绝不展示原始弹幕文本或剧情解释。
+        </p>
+      </section>
+
+      <!-- TAB 2: AI & Speed -->
+      <section id="panel-ai" class="tab-panel" role="tabpanel" aria-labelledby="nav-ai" hidden>
+        <div class="ai-layout">
+          <section class="surface presets-surface">
+            <div class="surface-head compact">
+              <h2>精选 AI 渠道</h2>
+              <span class="hint-text">按中文动画弹幕过滤质量严格筛选</span>
+            </div>
+            <div id="preset-groups" class="preset-groups"></div>
+          </section>
+
+          <section class="surface config-surface">
+            <div class="surface-head compact">
+              <h2>接口与加速参数</h2>
+              <span class="key-badge" id="key-status-badge">未配置密钥</span>
+            </div>
+
+            <form id="config-form" novalidate>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="provider">接口协议</label>
+                  <select id="provider">
+                    <option value="openai_compatible">OpenAI 兼容 API</option>
+                    <option value="gemini">Google Gemini 原生 API</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="model">模型名称</label>
+                  <input id="model" type="text" required maxlength="120" spellcheck="false" placeholder="例如 glm-4-flash">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="base_url">API Base URL</label>
+                <input id="base_url" type="url" required maxlength="300" spellcheck="false" placeholder="https://open.bigmodel.cn/api/paas/v4">
+              </div>
+
+              <div class="field" id="api-key-field">
+                <div class="label-row">
+                  <label for="api_key">API Key</label>
+                  <div class="label-tools">
+                    <a id="preset-signup-link" href="#" target="_blank" rel="noreferrer" class="inline-link" hidden>前往官网获取 Key ↗</a>
+                    <button type="button" id="clear-key-btn" class="text-btn" hidden>清除已存 Key</button>
+                  </div>
+                </div>
+                <input id="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key（留空则保留当前已保存密钥）">
+                <p class="field-help" id="api-key-help">密钥仅保存在本机 data/secrets.json，不会上传或暴露给浏览器插件。</p>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="toggle-list">
+                <label class="toggle-item" for="strict">
+                  <span class="toggle-copy">
+                    <strong>严格模式（隐藏不确定弹幕）</strong>
+                    <small>同时拦截 spoiler 与 uncertain，最大程度避免隐晦剧透。</small>
+                  </span>
+                  <span class="switch-wrap">
+                    <input id="strict" type="checkbox" checked>
+                    <span class="switch-ui" aria-hidden="true"></span>
+                  </span>
+                </label>
+
+                <label class="toggle-item" for="hide_hype">
+                  <span class="toggle-copy">
+                    <strong>拦截提前预告</strong>
+                    <small>隐藏“前方高能”“刀子来了”“名场面要来了”等节奏剧透。</small>
+                  </span>
+                  <span class="switch-wrap">
+                    <input id="hide_hype" type="checkbox" checked>
+                    <span class="switch-ui" aria-hidden="true"></span>
+                  </span>
+                </label>
+
+                <label class="toggle-item" for="fastpath_enabled">
+                  <span class="toggle-copy">
+                    <strong>本地保守快筛（0 毫秒免 AI）</strong>
+                    <small>纯笑声、颜文字、打卡等零剧透风险弹幕直接本地放行，省 30%–50% 耗时。</small>
+                  </span>
+                  <span class="switch-wrap">
+                    <input id="fastpath_enabled" type="checkbox" checked>
+                    <span class="switch-ui" aria-hidden="true"></span>
+                  </span>
+                </label>
+              </div>
+
+              <details class="advanced-box">
+                <summary>性能与缓存调优</summary>
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label for="concurrency">并发请求数</label>
+                    <input id="concurrency" type="number" min="1" max="12" value="4" required>
+                  </div>
+                  <div class="field">
+                    <label for="first_batch_size">首包弹幕数</label>
+                    <input id="first_batch_size" type="number" min="10" max="200" value="64" required>
+                  </div>
+                  <div class="field">
+                    <label for="batch_size">常规单批数</label>
+                    <input id="batch_size" type="number" min="20" max="1000" value="180" required>
+                  </div>
+                </div>
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label for="proxy_wait_seconds">代理同步等待（秒）</label>
+                    <input id="proxy_wait_seconds" type="number" min="0" max="30" value="8" required>
+                  </div>
+                  <div class="field">
+                    <label for="timeout_seconds">单批超时（秒）</label>
+                    <input id="timeout_seconds" type="number" min="10" max="300" value="45" required>
+                  </div>
+                  <div class="field">
+                    <label for="cache_days">缓存保留（天）</label>
+                    <input id="cache_days" type="number" min="1" max="365" value="30" required>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="cache_hours">弹幕源自动刷新间隔（小时）</label>
+                  <input id="cache_hours" type="number" min="1" max="168" value="6" required>
+                </div>
+              </details>
+
+              <div class="form-actions">
+                <button type="submit" id="save-config" class="btn btn-primary" disabled>已保存</button>
+                <button type="button" id="test-config" class="btn btn-secondary" disabled>测试连接 & 测速</button>
+              </div>
+              <div id="config-message" class="form-message" role="status" aria-live="polite"></div>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 3: Connect -->
+      <section id="panel-connect" class="tab-panel" role="tabpanel" aria-labelledby="nav-connect" hidden>
+        <div class="connect-grid">
+          <section class="surface connect-surface">
+            <div class="surface-head compact">
+              <h2>Chrome B 站插件</h2>
+              <span id="ext-status-badge" class="pill-badge">等待连接</span>
+            </div>
+            <p class="connect-desc">
+              在 B 站番剧和视频页手动一键开启防剧透。采用时间轴小首包优先策略，通常 1–2 秒内即可看到首批安全弹幕，边看边流式放行。
+            </p>
+            <ol class="step-list">
+              <li>打开 Chrome，地址栏输入 <code>chrome://extensions</code>。</li>
+              <li>打开右上角「开发者模式」，点击「加载已解压的扩展程序」。</li>
+              <li>选择本项目目录下的 <code>browser-extension</code> 文件夹，进入 B 站视频页点击插件图标即可开启。</li>
+            </ol>
+          </section>
+
+          <section class="surface connect-surface">
+            <div class="surface-head compact">
+              <h2>Kazumi / 弹弹play 代理</h2>
+              <span class="pill-badge is-sky">仅拦截弹弹play 弹幕源</span>
+            </div>
+            <p class="connect-desc">
+              配合官方 Kazumi 客户端使用，无需安装系统根证书。开启短同步等待后，大多数单集首次点开即可直接看到过滤后的弹幕。
+            </p>
+            <div class="field">
+              <label for="proxy-url">应用内 HTTP 代理地址</label>
+              <div class="copy-row">
+                <input id="proxy-url" type="text" value="http://127.0.0.1:__PROXY_PORT__" readonly>
+                <button type="button" id="copy-proxy" class="btn btn-secondary">复制地址</button>
+              </div>
+              <p id="proxy-error" class="proxy-error" hidden></p>
+            </div>
+            <div class="inline-metrics">
+              <div><strong id="proxy-requests">0</strong><span>代理请求</span></div>
+              <div><strong id="proxy-hits">0</strong><span>缓存命中</span></div>
+            </div>
+            <ol class="step-list">
+              <li>在 Kazumi 进入「我的 / 设置 → 网络设置 → 代理配置」。</li>
+              <li>填入上方代理地址，保存并启用（保持 Windows 系统代理不变）。</li>
+              <li>停用本工具前，记得先在 Kazumi 中关闭代理开关。</li>
+            </ol>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

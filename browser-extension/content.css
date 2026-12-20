@@ -1,0 +1,8 @@
+/* Unknown nodes remain transparent without changing layout or animation. */
+html[data-bili-ai-guard="on"] :is(.bpx-player-render-dm-wrap,.bpx-player-dm-wrap,.bpx-player-row-dm-wrap,.bilibili-player-video-danmaku,.bili-danmaku) :not([data-bili-ai-structure="yes"]):not([data-bili-ai-approved="yes"]):not([data-bili-ai-approved="yes"] *) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html[data-bili-ai-guard="on"] :is(.bpx-player-render-dm-wrap,.bpx-player-dm-wrap,.bpx-player-row-dm-wrap,.bilibili-player-video-danmaku,.bili-danmaku) canvas {
+  opacity: 0 !important;
+}

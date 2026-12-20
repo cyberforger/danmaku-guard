@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Danmaku Guard</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3L23 6.5V13.2C23 18.7 19.2 23.1 14 25C8.8 23.1 5 18.7 5 13.2V6.5L14 3Z"/>
+            <path d="M9.5 12.2H18.5"/>
+            <path d="M11 16.2H16.5"/>
+          </svg>
+        </span>
+        <h1>Danmaku Guard</h1>
+      </div>
+      <span id="version"></span>
+    </header>
+
+    <label class="switch-row">
+      <strong>保护当前视频</strong>
+      <input id="enabled" type="checkbox" role="switch" aria-label="为当前视频开启弹幕防剧透" disabled>
+      <span class="switch" aria-hidden="true"></span>
+    </label>
+
+    <section class="status-row" aria-live="polite">
+      <span class="dot" id="dot"></span>
+      <span id="status">连接本地服务中…</span>
+    </section>
+
+    <div class="counts" id="counts" hidden>
+      <div><b id="done">0</b><small>已处理</small></div>
+      <div><b id="kept" class="is-mint">0</b><small>放行</small></div>
+      <div><b id="hidden" class="is-coral">0</b><small>拦截</small></div>
+    </div>
+
+    <div class="actions">
+      <button id="retry" type="button" hidden>重试</button>
+      <a href="http://127.0.0.1:17861/" target="_blank" rel="noreferrer">打开控制台 <span aria-hidden="true">↗</span></a>
+    </div>
+  </main>
+  <script src="popup-controller.js"></script>
+</body>
+</html>

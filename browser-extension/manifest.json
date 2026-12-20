@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "Danmaku Guard · B站弹幕防剧透",
+  "version": "0.3.0",
+  "minimum_chrome_version": "120",
+  "description": "手动为当前 B 站视频开启 AI 弹幕防剧透，连接本机 Danmaku Guard 服务与本地缓存。",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.bilibili.com/*",
+    "https://api.bilibili.com/*",
+    "http://127.0.0.1:17861/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Danmaku Guard · 弹幕防剧透",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bilibili.com/video/*",
+        "https://www.bilibili.com/bangumi/play/*"
+      ],
+      "js": ["native-content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start"
+    }
+  ]
+}
