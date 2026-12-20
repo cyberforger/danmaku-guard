@@ -12,7 +12,6 @@
   let configuredSlots = [];
   let clearKeyRequested = false;
 
-  let currentPanel = 'tasks';
   let view = 'current';
   let groupPage = 1;
   let revision = 0;
@@ -26,8 +25,9 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    el('icon-sun').hidden = theme === 'dark';
-    el('icon-moon').hidden = theme !== 'dark';
+    el('icon-sun').hidden = theme === 'light';
+    el('icon-moon').hidden = theme === 'dark';
+    el('theme-label').textContent = theme === 'dark' ? '日间模式' : '夜间模式';
     localStorage.setItem('dg-theme', theme);
   }
 
@@ -36,9 +36,7 @@
     applyTheme(next);
   });
 
-  // Primary tab switching
   function switchPanel(panel) {
-    currentPanel = panel;
     for (const key of ['tasks', 'ai', 'connect']) {
       const btn = el(`nav-${key}`);
       const sec = el(`panel-${key}`);
@@ -49,11 +47,12 @@
     }
   }
 
-  document.querySelectorAll('.nav-tab').forEach((btn) => {
+  document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchPanel(btn.dataset.panel));
   });
 
   el('go-setup').addEventListener('click', () => switchPanel('ai'));
+  el('go-connect')?.addEventListener('click', () => switchPanel('connect'));
 
   async function api(path, body) {
     const response = await fetch(path, {
@@ -74,7 +73,7 @@
   function showMessage(text, isError = false) {
     const box = el('config-message');
     box.textContent = text;
-    box.className = 'form-message' + (isError ? ' is-error' : '');
+    box.className = 'form-feedback' + (isError ? ' is-error' : '');
   }
 
   function formatDuration(ms) {
@@ -131,65 +130,40 @@
     const root = el('preset-groups');
     root.replaceChildren();
 
-    const sections = [
-      { tier: 'free_cloud', title: '官方免费云端（推荐）' },
-      { tier: 'free_local', title: '本地零成本离线' },
-      { tier: 'low_cost', title: '高准确率低价备选' },
-    ];
+    for (const preset of presets) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-card' + (preset.id === activePresetId ? ' is-selected' : '');
+      btn.onclick = () => applyPreset(preset);
 
-    for (const sec of sections) {
-      const items = presets.filter((p) => p.tier === sec.tier);
-      if (!items.length) continue;
-      const group = document.createElement('div');
-      const heading = document.createElement('div');
-      heading.className = 'preset-group-title';
-      heading.textContent = sec.title;
-      group.append(heading);
+      const head = document.createElement('div');
+      head.className = 'preset-head';
 
-      const list = document.createElement('div');
-      list.className = 'preset-list';
-      for (const preset of items) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'preset-item' + (preset.id === activePresetId ? ' is-selected' : '');
-        btn.onclick = () => applyPreset(preset);
+      const title = document.createElement('span');
+      title.className = 'preset-title';
+      title.textContent = preset.name;
 
-        const top = document.createElement('div');
-        top.className = 'preset-top';
-        const name = document.createElement('span');
-        name.className = 'preset-name';
-        name.textContent = preset.name;
-
-        const tags = document.createElement('div');
-        tags.className = 'preset-tags';
-
-        const region = document.createElement('span');
-        region.className = 'mini-tag' + (preset.tier.startsWith('free') ? ' is-free' : '');
-        region.textContent = preset.region;
-        tags.append(region);
-
-        if (configuredSlots.includes(preset.id)) {
-          const saved = document.createElement('span');
-          saved.className = 'mini-tag is-saved';
-          saved.textContent = '已填 Key';
-          tags.append(saved);
-        }
-
-        top.append(name, tags);
-
-        const model = document.createElement('div');
-        model.className = 'preset-model';
-        model.textContent = preset.model;
-
-        const note = document.createElement('p');
-        note.className = 'preset-note';
-        note.textContent = preset.note;
-
-        btn.append(top, model, note);
-        list.append(btn);
+      const tag = document.createElement('span');
+      const isFree = preset.tier.startsWith('free');
+      tag.className = 'preset-tag' + (isFree ? ' is-free' : '');
+      if (configuredSlots.includes(preset.id)) {
+        tag.textContent = '已填 Key';
+      } else {
+        tag.textContent = isFree ? `免费 · ${preset.region}` : preset.region;
       }
-      group.append(list);
-      root.append(group);
+
+      head.append(title, tag);
+
+      const model = document.createElement('div');
+      model.className = 'preset-model';
+      model.textContent = preset.model;
+
+      const desc = document.createElement('p');
+      desc.className = 'preset-desc';
+      desc.textContent = preset.note;
+
+      btn.append(head, model, desc);
+      root.append(btn);
     }
     updateSignupLink();
   }
@@ -214,20 +188,19 @@
     const clearBtn = el('clear-key-btn');
     if (!state.requires_api_key) {
       badge.textContent = '本地免密钥';
-      badge.className = 'key-badge is-ok';
+      badge.className = 'key-indicator is-ok';
       clearBtn.hidden = true;
     } else if (state.has_api_key) {
       badge.textContent = `已配置 ${state.masked_api_key}`;
-      badge.className = 'key-badge is-ok';
+      badge.className = 'key-indicator is-ok';
       clearBtn.hidden = false;
     } else {
       badge.textContent = '待填写 API Key';
-      badge.className = 'key-badge';
+      badge.className = 'key-indicator';
       clearBtn.hidden = true;
     }
   }
 
-  // Task table rendering
   function createTd(row, text = '') {
     const cell = document.createElement('td');
     cell.textContent = text;
@@ -246,12 +219,12 @@
 
   function renderStatusCell(row, item) {
     const cell = createTd(row);
-    const badge = document.createElement('span');
-    badge.className = `badge ${item.state}`;
-    badge.textContent =
+    const label = document.createElement('span');
+    label.className = `status-inline ${item.state}`;
+    label.textContent =
       ({ queued: '排队中', processing: '处理中', ready: '已完成', failed: '失败' })[item.state] ||
       item.state;
-    cell.append(badge);
+    cell.append(label);
     if (item.error) {
       const err = document.createElement('div');
       err.className = 'job-error';
@@ -278,16 +251,14 @@
 
   function renderRatioCell(row, item) {
     const cell = createTd(row);
-    const wrap = document.createElement('div');
-    wrap.className = 'ratio-cell';
     const nums = document.createElement('div');
     nums.className = 'ratio-nums';
     const kept = document.createElement('span');
     kept.className = 'num-kept';
-    kept.textContent = `${item.kept} 放行`;
+    kept.textContent = `${item.kept}`;
     const hidden = document.createElement('span');
     hidden.className = 'num-hidden';
-    hidden.textContent = `${item.hidden} 拦截`;
+    hidden.textContent = `-${item.hidden}`;
     nums.append(kept, hidden);
 
     const bar = document.createElement('div');
@@ -300,8 +271,7 @@
     hiddenBar.className = 'ratio-hidden';
     hiddenBar.style.width = sum ? `${(100 * item.hidden) / sum}%` : '0%';
     bar.append(keptBar, hiddenBar);
-    wrap.append(nums, bar);
-    cell.append(wrap);
+    cell.append(nums, bar);
   }
 
   async function runJobAction(job, btn) {
@@ -411,7 +381,7 @@
 
       const actTd = createTd(row);
       const isOpen = expanded.has(item.key);
-      const toggle = createBtn(isOpen ? '收起' : '详情', 'btn-quiet', () => {
+      const toggle = createBtn(isOpen ? '收起' : '详情', 'btn-ghost', () => {
         if (expanded.has(item.key)) {
           expanded.delete(item.key);
           renderGroups();
@@ -430,7 +400,7 @@
     el('empty-state').textContent = el('job-search').value
       ? '没有匹配的视频或集记录'
       : view === 'history'
-        ? '暂无历史记录，打开 B 站或 Kazumi 看一集动画试试吧'
+        ? '暂无历史记录，打开 B 站或 Kazumi 看一集动画即可开始'
         : '当前没有正在运行的过滤任务';
 
     el('count-current').textContent = groups.counts.current;
@@ -516,18 +486,17 @@
       updateKeyBadge(state);
       el('setup-banner').hidden = state.ai_ready;
 
-      // Top status pill
       const pill = el('connection-pill');
-      const connText = el('connection-text');
       if (state.ai_ready) {
-        pill.className = 'status-pill';
-        connText.textContent = `${state.settings.model} · 就绪`;
+        pill.className = 'engine-status';
+        el('connection-text').textContent = state.settings.model;
+        el('connection-sub').textContent = `${state.settings.concurrency} 并发 · 运行中`;
       } else {
-        pill.className = 'status-pill is-warn';
-        connText.textContent = '待配置 API Key';
+        pill.className = 'engine-status is-warn';
+        el('connection-text').textContent = '待配置 API Key';
+        el('connection-sub').textContent = '前往 AI 引擎配置';
       }
 
-      // Stats strip
       const stats = state.stats || {};
       const totalProcessed = stats.total_processed || 0;
       const totalHidden = stats.total_hidden || 0;
@@ -547,7 +516,6 @@
         ? `${state.settings.model} · ${state.settings.concurrency} 并发`
         : '未配置模型';
 
-      // Connect tab metrics
       el('proxy-requests').textContent = Number(state.proxy_requests || 0).toLocaleString();
       el('proxy-hits').textContent = Number(state.cache_hits || 0).toLocaleString();
       el('proxy-error').textContent = state.last_proxy_error || '';
@@ -556,22 +524,22 @@
       const extBadge = el('ext-status-badge');
       if (state.last_browser_connect) {
         extBadge.textContent = '已连接';
-        extBadge.className = 'pill-badge is-mint';
+        extBadge.className = 'state-chip is-teal';
       } else {
         extBadge.textContent = '等待连接';
-        extBadge.className = 'pill-badge';
+        extBadge.className = 'state-chip';
       }
 
       await loadGroups();
     } catch {
-      el('connection-pill').className = 'status-pill is-offline';
+      el('connection-pill').className = 'engine-status is-offline';
       el('connection-text').textContent = '服务离线';
+      el('connection-sub').textContent = '请运行 Start.cmd';
     } finally {
       polling = false;
     }
   }
 
-  // Form listeners
   el('config-form').addEventListener('input', (event) => {
     if (event.target.id === 'base_url' || event.target.id === 'provider') {
       const matched = presets.find(
@@ -652,7 +620,7 @@
       await navigator.clipboard.writeText(el('proxy-url').value);
       el('copy-proxy').textContent = '已复制';
       setTimeout(() => {
-        el('copy-proxy').textContent = '复制地址';
+        el('copy-proxy').textContent = '复制';
       }, 1800);
     } catch {
       el('proxy-url').focus();
@@ -667,8 +635,9 @@
     try {
       await api('/api/shutdown', {});
       stopped = true;
-      el('connection-pill').className = 'status-pill is-offline';
+      el('connection-pill').className = 'engine-status is-offline';
       el('connection-text').textContent = '服务已停止';
+      el('connection-sub').textContent = '可随时重新启动';
       el('stop-service').textContent = '已停止';
     } catch (error) {
       el('stop-service').disabled = false;

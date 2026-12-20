@@ -1,15 +1,14 @@
 :root {
   color-scheme: light;
-  --bg: #f3f7fb;
+  --paper: #faf9f6;
   --surface: #ffffff;
-  --border: #d7e3ee;
-  --ink: #13263a;
-  --muted: #5a7289;
-  --sky: #0e84d6;
-  --sky-soft: #e5f3fd;
-  --mint: #0e9f76;
-  --coral: #dd4f5d;
-  --amber: #c97a16;
+  --line: #e5e2d9;
+  --ink: #1c1d1f;
+  --muted: #656a71;
+  --teal: #0e7c73;
+  --teal-soft: #eaf6f4;
+  --coral: #d4495c;
+  --amber: #b87314;
 }
 
 * {
@@ -17,11 +16,11 @@
 }
 
 body {
-  width: 320px;
+  width: 316px;
   margin: 0;
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
-  font: 14px/1.6 "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", sans-serif;
+  font: 13.5px/1.6 "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 
 main {
@@ -45,16 +44,16 @@ header {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--sky-soft);
-  color: var(--sky);
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--teal);
+  color: #ffffff;
 }
 
 h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -70,15 +69,15 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 15px 14px;
+  padding: 14px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   cursor: pointer;
 }
 
 .switch-row strong {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
@@ -91,10 +90,10 @@ h1 {
 
 .switch {
   position: relative;
-  width: 40px;
-  height: 23px;
+  width: 38px;
+  height: 21px;
   flex-shrink: 0;
-  background: #bdd0e2;
+  background: #d3cfc3;
   border-radius: 999px;
   transition: background 150ms;
 }
@@ -102,17 +101,17 @@ h1 {
 .switch::before {
   content: "";
   position: absolute;
-  left: 3px;
-  top: 3px;
-  width: 17px;
-  height: 17px;
+  left: 2.5px;
+  top: 2.5px;
+  width: 16px;
+  height: 16px;
   background: #ffffff;
   border-radius: 50%;
   transition: transform 150ms;
 }
 
 input:checked + .switch {
-  background: var(--sky);
+  background: var(--teal);
 }
 
 input:checked + .switch::before {
@@ -120,7 +119,7 @@ input:checked + .switch::before {
 }
 
 input:focus-visible + .switch {
-  outline: 2px solid var(--sky);
+  outline: 2px solid var(--teal);
   outline-offset: 3px;
 }
 
@@ -144,14 +143,14 @@ input:disabled + .switch {
 
 .dot {
   flex-shrink: 0;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #9bb0c4;
+  background: #a5a9af;
 }
 
 .dot.on {
-  background: var(--mint);
+  background: var(--teal);
 }
 
 .dot.error {
@@ -162,9 +161,9 @@ input:disabled + .switch {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   padding: 12px 14px;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
 .counts[hidden] {
@@ -172,18 +171,18 @@ input:disabled + .switch {
 }
 
 .counts div + div {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
   padding-left: 14px;
 }
 
 .counts b {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .counts b.is-mint {
-  color: var(--mint);
+  color: var(--teal);
 }
 
 .counts b.is-coral {
@@ -205,7 +204,7 @@ input:disabled + .switch {
 
 a {
   margin-left: auto;
-  color: var(--sky);
+  color: var(--teal);
   text-decoration: none;
   font-size: 12.5px;
   font-weight: 600;
@@ -217,11 +216,11 @@ a:hover {
 }
 
 button {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  border-radius: 8px;
-  padding: 6px 13px;
+  border-radius: 7px;
+  padding: 6px 12px;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -235,6 +234,6 @@ button:disabled {
 
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid var(--sky);
+  outline: 2px solid var(--teal);
   outline-offset: 3px;
 }
