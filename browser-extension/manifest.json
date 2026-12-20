@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Danmaku Guard · B站弹幕防剧透",
+  "name": "MakuPop · B站弹幕防剧透",
   "version": "0.3.0",
   "minimum_chrome_version": "120",
-  "description": "手动为当前 B 站视频开启 AI 弹幕防剧透，连接本机 Danmaku Guard 服务与本地缓存。",
+  "description": "手动为当前 B 站视频开启 AI 弹幕防剧透，连接本机 MakuPop 服务与本地缓存。",
   "permissions": ["storage"],
   "host_permissions": [
     "https://www.bilibili.com/*",

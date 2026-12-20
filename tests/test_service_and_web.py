@@ -74,7 +74,7 @@ def test_web_app_routes_and_secret_masking(tmp_path: Path):
 
     home = client.get("/")
     assert home.status_code == 200
-    assert "Danmaku Guard" in home.text
+    assert "MakuPop" in home.text
     token_match = re.search(r'<meta name="guard-token" content="([^"]+)"', home.text)
     assert token_match
     token = token_match.group(1)

@@ -11,6 +11,7 @@
   let presets = [];
   let configuredSlots = [];
   let clearKeyRequested = false;
+  let demoPopCount = 0;
 
   let view = 'current';
   let groupPage = 1;
@@ -19,16 +20,15 @@
   let searchTimer = null;
   const expanded = new Map();
 
-  // Theme initialization
-  const savedTheme = localStorage.getItem('dg-theme') || 'light';
+  // Theme
+  const savedTheme = localStorage.getItem('mp-theme') || 'light';
   applyTheme(savedTheme);
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     el('icon-sun').hidden = theme === 'light';
     el('icon-moon').hidden = theme === 'dark';
-    el('theme-label').textContent = theme === 'dark' ? '日间模式' : '夜间模式';
-    localStorage.setItem('dg-theme', theme);
+    localStorage.setItem('mp-theme', theme);
   }
 
   el('theme-toggle').addEventListener('click', () => {
@@ -36,6 +36,7 @@
     applyTheme(next);
   });
 
+  // Navigation
   function switchPanel(panel) {
     for (const key of ['tasks', 'ai', 'connect']) {
       const btn = el(`nav-${key}`);
@@ -47,12 +48,73 @@
     }
   }
 
-  document.querySelectorAll('.nav-item').forEach((btn) => {
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchPanel(btn.dataset.panel));
   });
 
   el('go-setup').addEventListener('click', () => switchPanel('ai'));
-  el('go-connect')?.addEventListener('click', () => switchPanel('connect'));
+  el('connection-pill').addEventListener('click', () => switchPanel('ai'));
+
+  // Interactive Spoiler Pop Stage!
+  const spoilerTexts = [
+    '剧透：反派其实是…',
+    '前方高能，下一集领便当',
+    '原作党：结局全员反转',
+    '珍惜现在的他吧',
+    '这角色三集后就黑化了',
+  ];
+
+  function spawnPopBurst(x, y, latencyText) {
+    const layer = el('stage-pop-layer');
+    const burst = document.createElement('div');
+    burst.className = 'pop-burst';
+    burst.style.left = `${x}px`;
+    burst.style.top = `${y}px`;
+
+    const ring = document.createElement('span');
+    ring.className = 'pop-ring';
+    burst.append(ring);
+
+    const tag = document.createElement('span');
+    tag.className = 'pop-tag';
+    tag.textContent = `POPPED · ${latencyText}`;
+    burst.append(tag);
+
+    const angles = [0, 45, 90, 135, 180, 225, 270, 315];
+    angles.forEach((deg, idx) => {
+      const spark = document.createElement('span');
+      spark.className = 'pop-spark' + (idx % 3 === 1 ? ' is-mint' : idx % 3 === 2 ? ' is-ink' : '');
+      const rad = (deg * Math.PI) / 180;
+      const dist = 30 + (idx % 2) * 14;
+      spark.style.setProperty('--dx', `${Math.round(Math.cos(rad) * dist)}px`);
+      spark.style.setProperty('--dy', `${Math.round(Math.sin(rad) * dist)}px`);
+      burst.append(spark);
+    });
+
+    layer.append(burst);
+    setTimeout(() => burst.remove(), 820);
+  }
+
+  document.querySelectorAll('.pill-dm.is-spoiler').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      if (pill.classList.contains('is-popping')) return;
+      const canvasRect = el('stage-canvas').getBoundingClientRect();
+      const pillRect = pill.getBoundingClientRect();
+      const cx = pillRect.left - canvasRect.left + pillRect.width / 2;
+      const cy = pillRect.top - canvasRect.top + pillRect.height / 2;
+
+      pill.classList.add('is-popping');
+      demoPopCount += 1;
+      const ms = (0.3 + Math.random() * 0.5).toFixed(1);
+      spawnPopBurst(cx, cy, `${ms}s`);
+      el('stage-hint').textContent = `已戳破 ${demoPopCount} 条剧透`;
+
+      setTimeout(() => {
+        pill.textContent = spoilerTexts[demoPopCount % spoilerTexts.length];
+        pill.classList.remove('is-popping');
+      }, 1400);
+    });
+  });
 
   async function api(path, body) {
     const response = await fetch(path, {
@@ -73,13 +135,13 @@
   function showMessage(text, isError = false) {
     const box = el('config-message');
     box.textContent = text;
-    box.className = 'form-feedback' + (isError ? ' is-error' : '');
+    box.className = 'feedback' + (isError ? ' is-error' : '');
   }
 
   function formatDuration(ms) {
     if (!ms || ms <= 0) return '—';
-    if (ms < 1000) return `${ms} ms`;
-    return `${(ms / 1000).toFixed(1)} s`;
+    if (ms < 1000) return `${ms}ms`;
+    return `${(ms / 1000).toFixed(1)}s`;
   }
 
   function readFormSettings() {
@@ -109,9 +171,9 @@
   function syncFormButtons() {
     const dirty = formDirty();
     el('save-config').disabled = !initialized || Boolean(formBusy) || !dirty;
-    el('save-config').textContent = formBusy === 'save' ? '保存中…' : dirty ? '保存设置' : '已保存';
+    el('save-config').textContent = formBusy === 'save' ? '保存中…' : dirty ? '保存' : '已保存';
     el('test-config').disabled = !initialized || Boolean(formBusy);
-    el('test-config').textContent = formBusy === 'test' ? '测试测速中…' : '测试连接 & 测速';
+    el('test-config').textContent = formBusy === 'test' ? '测速中…' : '测试测速';
   }
 
   function updateSignupLink() {
@@ -119,7 +181,7 @@
     const preset = presets.find((p) => p.id === activePresetId);
     if (preset && preset.signup_url) {
       link.href = preset.signup_url;
-      link.textContent = preset.requires_key ? '前往官网获取 Key ↗' : '查看本地安装说明 ↗';
+      link.textContent = preset.requires_key ? '获取 Key ↗' : '安装说明 ↗';
       link.hidden = false;
     } else {
       link.hidden = true;
@@ -136,33 +198,33 @@
       btn.className = 'preset-card' + (preset.id === activePresetId ? ' is-selected' : '');
       btn.onclick = () => applyPreset(preset);
 
-      const head = document.createElement('div');
-      head.className = 'preset-head';
+      const top = document.createElement('div');
+      top.className = 'preset-top';
 
-      const title = document.createElement('span');
-      title.className = 'preset-title';
-      title.textContent = preset.name;
+      const name = document.createElement('span');
+      name.className = 'preset-name';
+      name.textContent = preset.name;
 
       const tag = document.createElement('span');
       const isFree = preset.tier.startsWith('free');
       tag.className = 'preset-tag' + (isFree ? ' is-free' : '');
       if (configuredSlots.includes(preset.id)) {
         tag.textContent = '已填 Key';
+      } else if (preset.tier === 'free_local') {
+        tag.textContent = '本地';
+      } else if (preset.tier === 'free_cloud') {
+        tag.textContent = '免费';
       } else {
-        tag.textContent = isFree ? `免费 · ${preset.region}` : preset.region;
+        tag.textContent = '低价';
       }
 
-      head.append(title, tag);
+      top.append(name, tag);
 
       const model = document.createElement('div');
       model.className = 'preset-model';
       model.textContent = preset.model;
 
-      const desc = document.createElement('p');
-      desc.className = 'preset-desc';
-      desc.textContent = preset.note;
-
-      btn.append(head, model, desc);
+      btn.append(top, model);
       root.append(btn);
     }
     updateSignupLink();
@@ -187,91 +249,18 @@
     const badge = el('key-status-badge');
     const clearBtn = el('clear-key-btn');
     if (!state.requires_api_key) {
-      badge.textContent = '本地免密钥';
-      badge.className = 'key-indicator is-ok';
+      badge.textContent = '本地免 Key';
+      badge.className = 'key-pill is-ok';
       clearBtn.hidden = true;
     } else if (state.has_api_key) {
-      badge.textContent = `已配置 ${state.masked_api_key}`;
-      badge.className = 'key-indicator is-ok';
+      badge.textContent = state.masked_api_key;
+      badge.className = 'key-pill is-ok';
       clearBtn.hidden = false;
     } else {
-      badge.textContent = '待填写 API Key';
-      badge.className = 'key-indicator';
+      badge.textContent = '未填 Key';
+      badge.className = 'key-pill';
       clearBtn.hidden = true;
     }
-  }
-
-  function createTd(row, text = '') {
-    const cell = document.createElement('td');
-    cell.textContent = text;
-    row.append(cell);
-    return cell;
-  }
-
-  function createBtn(text, cls, onclick) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `btn ${cls} btn-sm`;
-    btn.textContent = text;
-    btn.onclick = onclick;
-    return btn;
-  }
-
-  function renderStatusCell(row, item) {
-    const cell = createTd(row);
-    const label = document.createElement('span');
-    label.className = `status-inline ${item.state}`;
-    label.textContent =
-      ({ queued: '排队中', processing: '处理中', ready: '已完成', failed: '失败' })[item.state] ||
-      item.state;
-    cell.append(label);
-    if (item.error) {
-      const err = document.createElement('div');
-      err.className = 'job-error';
-      err.textContent = item.error;
-      cell.append(err);
-    }
-  }
-
-  function renderProgressCell(row, item) {
-    const cell = createTd(row);
-    const wrap = document.createElement('div');
-    wrap.className = 'progress-wrap';
-    const text = document.createElement('div');
-    text.className = 'progress-text';
-    text.textContent = `${item.done} / ${item.total}`;
-    const bar = document.createElement('div');
-    bar.className = 'progress-bar';
-    const fill = document.createElement('span');
-    fill.style.width = `${item.total ? Math.min(100, (100 * item.done) / item.total) : 100}%`;
-    bar.append(fill);
-    wrap.append(text, bar);
-    cell.append(wrap);
-  }
-
-  function renderRatioCell(row, item) {
-    const cell = createTd(row);
-    const nums = document.createElement('div');
-    nums.className = 'ratio-nums';
-    const kept = document.createElement('span');
-    kept.className = 'num-kept';
-    kept.textContent = `${item.kept}`;
-    const hidden = document.createElement('span');
-    hidden.className = 'num-hidden';
-    hidden.textContent = `-${item.hidden}`;
-    nums.append(kept, hidden);
-
-    const bar = document.createElement('div');
-    bar.className = 'ratio-bar';
-    const sum = item.kept + item.hidden;
-    const keptBar = document.createElement('span');
-    keptBar.className = 'ratio-kept';
-    keptBar.style.width = sum ? `${(100 * item.kept) / sum}%` : '0%';
-    const hiddenBar = document.createElement('span');
-    hiddenBar.className = 'ratio-hidden';
-    hiddenBar.style.width = sum ? `${(100 * item.hidden) / sum}%` : '0%';
-    bar.append(keptBar, hiddenBar);
-    cell.append(nums, bar);
   }
 
   async function runJobAction(job, btn) {
@@ -282,7 +271,7 @@
       if (action === 'retry') {
         await loadGroups();
       } else {
-        btn.textContent = '已安排刷新';
+        btn.textContent = '已安排';
       }
     } catch (error) {
       btn.disabled = false;
@@ -309,99 +298,134 @@
     }
   }
 
-  function renderDetailsRow(key, entry) {
-    const outer = document.createElement('tr');
-    outer.className = 'detail-row';
-    const cell = createTd(outer);
-    cell.colSpan = 6;
+  function renderDetailsNode(key, entry) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ep-details';
     if (!entry.data) {
-      cell.textContent = entry.error ? '分段加载失败 ' : '加载分段记录中…';
-      if (entry.error) {
-        cell.append(createBtn('重试', 'btn-secondary', () => loadDetails(key, entry.page)));
-      }
-      return outer;
+      wrap.textContent = entry.error ? '加载失败' : '加载中…';
+      return wrap;
     }
-    const table = document.createElement('table');
-    table.className = 'detail-table';
-    const tbody = document.createElement('tbody');
     for (const job of entry.data.items) {
-      const row = document.createElement('tr');
-      createTd(row, job.episode);
-      renderStatusCell(row, job);
-      renderProgressCell(row, job);
-      createTd(row, formatDuration(job.duration_ms));
-      const actions = createTd(row);
+      const row = document.createElement('div');
+      row.className = 'seg-row';
+
+      const name = document.createElement('span');
+      name.textContent = job.episode;
+
+      const meta = document.createElement('div');
+      meta.className = 'seg-meta';
+      const info = document.createElement('span');
+      info.textContent = `${job.done}/${job.total} · ${formatDuration(job.duration_ms)}`;
+      meta.append(info);
+
       if (job.state === 'failed' || job.state === 'ready') {
-        const btn = createBtn(job.state === 'failed' ? '重试' : '更新弹幕', 'btn-secondary', () =>
-          runJobAction(job, btn)
-        );
-        actions.append(btn);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline btn-sm';
+        btn.textContent = job.state === 'failed' ? '重试' : '刷新';
+        btn.onclick = () => runJobAction(job, btn);
+        meta.append(btn);
       }
-      tbody.append(row);
+      row.append(name, meta);
+      wrap.append(row);
     }
-    table.append(tbody);
-    cell.append(table);
-    return outer;
+    return wrap;
   }
 
   function renderGroups() {
     if (!groups) return;
-    const body = el('jobs-body');
-    body.replaceChildren();
+    const root = el('jobs-body');
+    root.replaceChildren();
 
     for (const item of groups.items) {
-      const row = document.createElement('tr');
+      const card = document.createElement('div');
+      card.className = 'ep-card';
 
-      const titleTd = createTd(row);
-      const wrap = document.createElement('div');
-      wrap.className = 'origin-cell';
+      const main = document.createElement('div');
+      main.className = 'ep-main';
+
+      const left = document.createElement('div');
+      left.className = 'ep-left';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'ep-title-row';
+
       const tag = document.createElement('span');
-      tag.className = `origin-tag is-${item.origin === 'bilibili' ? 'bilibili' : 'kazumi'}`;
+      tag.className = 'source-tag';
       tag.textContent = item.origin === 'bilibili' ? 'B站' : 'Kazumi';
-      const textWrap = document.createElement('div');
-      textWrap.style.minWidth = '0';
-      const name = document.createElement('div');
-      name.className = 'episode-name';
+
+      const name = document.createElement('span');
+      name.className = 'ep-name';
       name.textContent = item.episode.replace(/^(B站|Kazumi)\s+/, '');
       name.title = item.episode;
-      textWrap.append(name);
+
+      titleRow.append(tag, name);
       if (item.segments > 1) {
-        const meta = document.createElement('span');
-        meta.className = 'segment-meta';
-        meta.textContent = `${item.segments} 个分段`;
-        textWrap.append(meta);
+        const seg = document.createElement('span');
+        seg.className = 'ep-seg-count';
+        seg.textContent = `${item.segments} 段`;
+        titleRow.append(seg);
       }
-      wrap.append(tag, textWrap);
-      titleTd.append(wrap);
 
-      renderStatusCell(row, item);
-      renderProgressCell(row, item);
-      renderRatioCell(row, item);
-      createTd(row, formatDuration(item.duration_ms));
+      const bar = document.createElement('div');
+      bar.className = `ep-bar is-${item.state}`;
+      const fill = document.createElement('span');
+      fill.style.width = `${item.total ? Math.min(100, (100 * item.done) / item.total) : 100}%`;
+      bar.append(fill);
 
-      const actTd = createTd(row);
-      const isOpen = expanded.has(item.key);
-      const toggle = createBtn(isOpen ? '收起' : '详情', 'btn-ghost', () => {
+      left.append(titleRow, bar);
+
+      const right = document.createElement('div');
+      right.className = 'ep-right';
+
+      const stats = document.createElement('span');
+      stats.className = `ep-stats is-${item.state}`;
+      if (item.state === 'processing' || item.state === 'queued') {
+        stats.textContent = item.state === 'processing' ? '过滤中…' : '排队中…';
+      } else if (item.state === 'failed') {
+        stats.textContent = '失败';
+      } else {
+        stats.textContent = `${item.kept} 放行 / ${item.hidden} 戳破 · ${formatDuration(item.duration_ms)}`;
+      }
+
+      const open = expanded.has(item.key);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-outline btn-sm';
+      btn.textContent = open ? '收起' : '详情';
+      btn.onclick = () => {
         if (expanded.has(item.key)) {
           expanded.delete(item.key);
           renderGroups();
         } else {
           loadDetails(item.key);
         }
-      });
-      actTd.append(toggle);
-      body.append(row);
-      if (isOpen) {
-        body.append(renderDetailsRow(item.key, expanded.get(item.key)));
+      };
+
+      right.append(stats, btn);
+      main.append(left, right);
+      card.append(main);
+
+      if (item.error) {
+        const err = document.createElement('div');
+        err.className = 'ep-error';
+        err.textContent = item.error;
+        card.append(err);
       }
+
+      if (open) {
+        card.append(renderDetailsNode(item.key, expanded.get(item.key)));
+      }
+
+      root.append(card);
     }
 
     el('empty-state').hidden = groups.items.length > 0;
     el('empty-state').textContent = el('job-search').value
-      ? '没有匹配的视频或集记录'
+      ? '没有匹配记录'
       : view === 'history'
-        ? '暂无历史记录，打开 B 站或 Kazumi 看一集动画即可开始'
-        : '当前没有正在运行的过滤任务';
+        ? '暂无历史记录'
+        : '还没开始追番，打开 B 站或 Kazumi 看看吧';
 
     el('count-current').textContent = groups.counts.current;
     el('count-history').textContent = groups.counts.history;
@@ -463,7 +487,6 @@
     polling = true;
     try {
       const state = await api('/api/status?include_jobs=false');
-      el('version-tag').textContent = `v${state.version}`;
       configuredSlots = state.configured_slots || [];
 
       if (!initialized) {
@@ -484,17 +507,17 @@
       }
 
       updateKeyBadge(state);
-      el('setup-banner').hidden = state.ai_ready;
 
       const pill = el('connection-pill');
+      const goBtn = el('go-setup');
       if (state.ai_ready) {
-        pill.className = 'engine-status';
+        pill.className = 'model-chip';
         el('connection-text').textContent = state.settings.model;
-        el('connection-sub').textContent = `${state.settings.concurrency} 并发 · 运行中`;
+        goBtn.textContent = '切换 AI →';
       } else {
-        pill.className = 'engine-status is-warn';
-        el('connection-text').textContent = '待配置 API Key';
-        el('connection-sub').textContent = '前往 AI 引擎配置';
+        pill.className = 'model-chip is-warn';
+        el('connection-text').textContent = '未配置 Key';
+        goBtn.textContent = '配置免费 AI →';
       }
 
       const stats = state.stats || {};
@@ -503,18 +526,9 @@
       const totalKept = stats.total_kept || 0;
       const totalFast = stats.total_fastpath || 0;
       el('stat-hidden').textContent = totalHidden.toLocaleString();
-      el('stat-hidden-rate').textContent = totalProcessed
-        ? `拦截率 ${((100 * totalHidden) / totalProcessed).toFixed(1)}%`
-        : '等待首集弹幕';
       el('stat-kept').textContent = totalKept.toLocaleString();
-      el('stat-jobs').textContent = `${stats.ready_jobs || 0} 个已完成任务`;
-      const fastPct = totalProcessed ? Math.round((100 * totalFast) / totalProcessed) : 0;
-      el('stat-fastpath').textContent = `${fastPct}%`;
-      el('stat-fastpath-count').textContent = `${totalFast.toLocaleString()} 条零耗时放行`;
+      el('stat-fastpath').textContent = `${totalProcessed ? Math.round((100 * totalFast) / totalProcessed) : 0}%`;
       el('stat-latency').textContent = formatDuration(stats.avg_duration_ms);
-      el('stat-active-model').textContent = state.ai_ready
-        ? `${state.settings.model} · ${state.settings.concurrency} 并发`
-        : '未配置模型';
 
       el('proxy-requests').textContent = Number(state.proxy_requests || 0).toLocaleString();
       el('proxy-hits').textContent = Number(state.cache_hits || 0).toLocaleString();
@@ -524,17 +538,16 @@
       const extBadge = el('ext-status-badge');
       if (state.last_browser_connect) {
         extBadge.textContent = '已连接';
-        extBadge.className = 'state-chip is-teal';
+        extBadge.className = 'status-tag is-mint';
       } else {
-        extBadge.textContent = '等待连接';
-        extBadge.className = 'state-chip';
+        extBadge.textContent = '未连接';
+        extBadge.className = 'status-tag';
       }
 
       await loadGroups();
     } catch {
-      el('connection-pill').className = 'engine-status is-offline';
-      el('connection-text').textContent = '服务离线';
-      el('connection-sub').textContent = '请运行 Start.cmd';
+      el('connection-pill').className = 'model-chip is-offline';
+      el('connection-text').textContent = '已离线';
     } finally {
       polling = false;
     }
@@ -558,7 +571,7 @@
   el('clear-key-btn').addEventListener('click', () => {
     clearKeyRequested = true;
     el('api_key').value = '';
-    showMessage('已标记清除当前渠道的 API Key，点击「保存设置」生效。');
+    showMessage('点「保存」后清除密钥');
     syncFormButtons();
   });
 
@@ -585,7 +598,7 @@
     syncFormButtons();
     try {
       await saveCurrentForm();
-      showMessage('配置已保存并立即生效。');
+      showMessage('已保存');
       await refresh();
     } catch (error) {
       showMessage(error.message, true);
@@ -599,13 +612,13 @@
     if (!el('config-form').reportValidity() || formBusy) return;
     formBusy = 'test';
     syncFormButtons();
-    showMessage('正在发送测试请求并测速…');
+    showMessage('测速中…');
     try {
       if (formDirty()) {
         await saveCurrentForm();
       }
       const res = await api('/api/test', {});
-      showMessage(res.message, !res.ok);
+      showMessage(res.ok ? `已连通 · ${res.latency_ms}ms` : res.message, !res.ok);
       await refresh();
     } catch (error) {
       showMessage(error.message, true);
@@ -619,26 +632,21 @@
     try {
       await navigator.clipboard.writeText(el('proxy-url').value);
       el('copy-proxy').textContent = '已复制';
-      setTimeout(() => {
-        el('copy-proxy').textContent = '复制';
-      }, 1800);
+      setTimeout(() => { el('copy-proxy').textContent = '复制'; }, 1600);
     } catch {
       el('proxy-url').focus();
       el('proxy-url').select();
-      el('copy-proxy').textContent = '按 Ctrl+C';
     }
   });
 
   el('stop-service').addEventListener('click', async () => {
-    if (!confirm('确认停止 Danmaku Guard 本地服务？')) return;
+    if (!confirm('停止 MakuPop 本地服务？')) return;
     el('stop-service').disabled = true;
     try {
       await api('/api/shutdown', {});
       stopped = true;
-      el('connection-pill').className = 'engine-status is-offline';
-      el('connection-text').textContent = '服务已停止';
-      el('connection-sub').textContent = '可随时重新启动';
-      el('stop-service').textContent = '已停止';
+      el('connection-pill').className = 'model-chip is-offline';
+      el('connection-text').textContent = '已停止';
     } catch (error) {
       el('stop-service').disabled = false;
       alert(error.message);

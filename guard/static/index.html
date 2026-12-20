@@ -5,428 +5,265 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="guard-token" content="__GUARD_TOKEN__">
   <meta name="proxy-port" content="__PROXY_PORT__">
-  <title>Danmaku Guard · AI 弹幕防剧透</title>
+  <title>MakuPop · 弹幕防剧透</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <!-- Subtle ambient anime-sky daylight backdrop -->
-  <div class="sky-backdrop" aria-hidden="true">
-    <div class="sky-orb orb-sky"></div>
-    <div class="sky-orb orb-sakura"></div>
-    <div class="sky-orb orb-mint"></div>
-  </div>
+  <div class="page">
+    <!-- Minimal Flush Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <circle cx="12.5" cy="15.5" r="9" fill="currentColor"/>
+            <path d="M20.5 4L21.7 7.3L25 8.5L21.7 9.7L20.5 13L19.3 9.7L16 8.5L19.3 7.3L20.5 4Z" fill="#00b894"/>
+            <circle cx="10.2" cy="13.2" r="2.1" fill="var(--surface)" opacity="0.9"/>
+          </svg>
+        </span>
+        <span class="brand-name">MakuPop</span>
+      </div>
 
-  <div class="desktop-shell">
-    <!-- Left Frosted Sidebar -->
-    <aside class="sidebar" aria-label="主导航">
-      <div class="sidebar-top">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 3.2L22.6 6.6V13.2C22.6 18.6 19 22.8 14 24.8C9 22.8 5.4 18.6 5.4 13.2V6.6L14 3.2Z"/>
-              <path d="M9.8 12.2H18.2"/>
-              <path d="M11.4 16H16.2"/>
-            </svg>
-          </span>
-          <div class="brand-copy">
-            <span class="brand-name">Danmaku Guard</span>
-            <span class="brand-ver" id="version-tag">v0.2.0</span>
+      <nav class="nav-segment" role="tablist" aria-label="主导航">
+        <button type="button" class="nav-btn" id="nav-tasks" role="tab" aria-selected="true" aria-controls="panel-tasks" data-panel="tasks">追番</button>
+        <button type="button" class="nav-btn" id="nav-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-panel="ai" tabindex="-1">AI 引擎</button>
+        <button type="button" class="nav-btn" id="nav-connect" role="tab" aria-selected="false" aria-controls="panel-connect" data-panel="connect" tabindex="-1">接入</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button type="button" id="connection-pill" class="model-chip" title="前往 AI 引擎设置">
+          <span class="chip-dot"></span>
+          <span id="connection-text">连接中</span>
+        </button>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="切换浅色或深色主题" title="切换主题">
+          <svg id="icon-moon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 12.4A6.6 6.6 0 0 1 7.6 4A6.6 6.6 0 1 0 16 12.4Z"/>
+          </svg>
+          <svg id="icon-sun" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <circle cx="10" cy="10" r="3.4"/>
+            <path d="M10 2.5V4.2M10 15.8V17.5M2.5 10H4.2M15.8 10H17.5M4.7 4.7L5.9 5.9M14.1 14.1L15.3 15.3M15.3 4.7L14.1 5.9M5.9 14.1L4.7 15.3"/>
+          </svg>
+        </button>
+        <button type="button" id="stop-service" class="icon-btn is-stop" aria-label="停止本地服务" title="停止服务">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 3.2V9.5"/>
+            <path d="M6.2 5.4A6.3 6.3 0 1 0 13.8 5.4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- TAB 1: Watching -->
+      <section id="panel-tasks" class="panel" role="tabpanel" aria-labelledby="nav-tasks">
+        <!-- Interactive Kinetic Danmaku Stage -->
+        <div class="stage-card">
+          <div class="stage-canvas" id="stage-canvas" aria-label="互动弹幕消散演示">
+            <div class="stage-glow" aria-hidden="true"></div>
+            <div class="stage-pop-layer" id="stage-pop-layer" aria-hidden="true"></div>
+
+            <!-- Safe danmaku pills -->
+            <span class="pill-dm is-white dm-a">这段作画太神了</span>
+            <span class="pill-dm is-dark dm-b">OP 鸡皮疙瘩起来了</span>
+            <span class="pill-dm is-white dm-c">分镜太绝了</span>
+            <span class="pill-dm is-white dm-d">配乐好温柔</span>
+
+            <!-- Clickable spoiler pills -->
+            <button type="button" class="pill-dm is-spoiler dm-s1" data-spoiler="1">剧透：反派其实是…</button>
+            <button type="button" class="pill-dm is-spoiler dm-s2" data-spoiler="2">前方高能，下一集领便当</button>
+          </div>
+
+          <div class="stage-bar">
+            <span class="stage-hint" id="stage-hint">点一下红色剧透弹幕</span>
+            <button type="button" id="go-setup" class="btn btn-ink">配置免费 AI →</button>
           </div>
         </div>
 
-        <nav class="side-nav" role="tablist" aria-orientation="vertical">
-          <button type="button" class="nav-item" id="nav-tasks" role="tab" aria-selected="true" aria-controls="panel-tasks" data-panel="tasks">
-            <span class="nav-icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3.5" width="14" height="13" rx="3"/>
-                <path d="M6.8 8H13.2M6.8 11.8H10.8"/>
-              </svg>
-            </span>
-            <span>防剧透概览</span>
-          </button>
-          <button type="button" class="nav-item" id="nav-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-panel="ai" tabindex="-1">
-            <span class="nav-icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 2.6L12 7.2L17 7.9L13.3 11.3L14.2 16.4L10 13.9L5.8 16.4L6.7 11.3L3 7.9L8 7.2L10 2.6Z"/>
-              </svg>
-            </span>
-            <span>AI 引擎与加速</span>
-          </button>
-          <button type="button" class="nav-item" id="nav-connect" role="tab" aria-selected="false" aria-controls="panel-connect" data-panel="connect" tabindex="-1">
-            <span class="nav-icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8.4 11.6L11.6 8.4"/>
-                <path d="M10.8 6.4L12.3 4.9A2.9 2.9 0 0 1 16.4 9L14.9 10.5"/>
-                <path d="M9.2 13.6L7.7 15.1A2.9 2.9 0 0 1 3.6 11L5.1 9.5"/>
-              </svg>
-            </span>
-            <span>客户端接入</span>
-          </button>
-        </nav>
-      </div>
-
-      <div class="sidebar-footer">
-        <div id="connection-pill" class="engine-status" role="status">
-          <span class="status-dot"></span>
-          <div class="engine-status-text">
-            <strong id="connection-text">连接中…</strong>
-            <span id="connection-sub">本地服务 127.0.0.1</span>
+        <!-- Editorial Hairline Metrics Strip -->
+        <div class="metrics-bar" aria-label="过滤统计">
+          <div class="metric">
+            <div class="metric-num"><i class="dot-coral"></i><span id="stat-hidden">0</span></div>
+            <div class="metric-label">已戳破</div>
+          </div>
+          <div class="metric">
+            <div class="metric-num" id="stat-kept">0</div>
+            <div class="metric-label">已放行</div>
+          </div>
+          <div class="metric">
+            <div class="metric-num" id="stat-fastpath">0%</div>
+            <div class="metric-label">本地快筛</div>
+          </div>
+          <div class="metric">
+            <div class="metric-num" id="stat-latency">—</div>
+            <div class="metric-label">均速</div>
           </div>
         </div>
-        <div class="footer-controls">
-          <button type="button" id="theme-toggle" class="subtle-btn" aria-label="切换浅色或深色主题">
-            <svg id="icon-sun" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="10" cy="10" r="3.4"/>
-              <path d="M10 2.5V4.2M10 15.8V17.5M2.5 10H4.2M15.8 10H17.5M4.7 4.7L5.9 5.9M14.1 14.1L15.3 15.3M15.3 4.7L14.1 5.9M5.9 14.1L4.7 15.3"/>
-            </svg>
-            <svg id="icon-moon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-              <path d="M16.2 12.6A6.8 6.8 0 0 1 7.4 3.8A6.8 6.8 0 1 0 16.2 12.6Z"/>
-            </svg>
-            <span id="theme-label">夜间模式</span>
-          </button>
-          <button type="button" id="stop-service" class="subtle-btn is-danger">停止服务</button>
+
+        <!-- Episode Feed -->
+        <div class="feed-section">
+          <div class="feed-head">
+            <div class="feed-tabs" role="tablist" aria-label="追番记录">
+              <button type="button" id="tab-current" class="feed-tab" role="tab" aria-selected="true" aria-controls="job-panel">
+                追番中 (<span id="count-current">0</span>)
+              </button>
+              <span class="feed-sep" aria-hidden="true">·</span>
+              <button type="button" id="tab-history" class="feed-tab" role="tab" aria-selected="false" aria-controls="job-panel" tabindex="-1">
+                历史 (<span id="count-history">0</span>)
+              </button>
+            </div>
+            <div class="search-wrap">
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5"/>
+                <path d="M13.2 13.2L16.8 16.8"/>
+              </svg>
+              <input id="job-search" type="search" placeholder="搜索…" aria-label="搜索视频或集 ID" maxlength="100" autocomplete="off">
+            </div>
+          </div>
+
+          <div id="job-panel" class="episode-list" role="tabpanel" aria-labelledby="tab-current">
+            <div id="jobs-body" class="episode-cards"></div>
+            <div id="empty-state" class="empty-state">还没开始追番，打开 B 站或 Kazumi 看看吧</div>
+          </div>
+
+          <div id="list-error" class="list-error" hidden>
+            <span>加载失败</span>
+            <button type="button" id="reload-jobs" class="btn btn-outline btn-sm">重试</button>
+          </div>
+
+          <nav id="pagination" class="pagination" aria-label="分页" hidden>
+            <button type="button" id="previous-page" class="btn btn-outline btn-sm">上一页</button>
+            <span id="page-number" aria-live="polite">1 / 1</span>
+            <button type="button" id="next-page" class="btn btn-outline btn-sm">下一页</button>
+          </nav>
         </div>
-      </div>
-    </aside>
+      </section>
 
-    <!-- Main Workspace Canvas -->
-    <main class="canvas">
-      <div class="canvas-inner">
-        <!-- TAB 1: Overview & Tasks -->
-        <section id="panel-tasks" class="view-section" role="tabpanel" aria-labelledby="nav-tasks">
-          <!-- Living Anime-Sky Spoiler Shield Hero Stage -->
-          <div class="shield-stage">
-            <div class="stage-copy">
-              <div class="stage-badge" id="stage-live-badge">
-                <span class="pulse-dot"></span>
-                <span>实时语义护盾 · 本地零泄漏</span>
+      <!-- TAB 2: AI Engine -->
+      <section id="panel-ai" class="panel" role="tabpanel" aria-labelledby="nav-ai" hidden>
+        <div class="section-top">
+          <h2>AI 引擎</h2>
+          <span class="key-pill" id="key-status-badge">未填 Key</span>
+        </div>
+
+        <div id="preset-groups" class="preset-grid"></div>
+
+        <form id="config-form" class="config-card" novalidate>
+          <div class="config-grid">
+            <div class="config-left">
+              <div class="row-2">
+                <div class="field">
+                  <label for="provider">协议</label>
+                  <select id="provider">
+                    <option value="openai_compatible">OpenAI 兼容</option>
+                    <option value="gemini">Google Gemini</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="model">模型</label>
+                  <input id="model" type="text" required maxlength="120" spellcheck="false" placeholder="glm-4-flash">
+                </div>
               </div>
-              <h1>把剧透挡在屏幕之外，<br>只留干净的追番弹幕。</h1>
-              <p class="stage-desc">
-                本地 0 毫秒快筛 + 稀疏并发 AI 引擎。单集弹幕数秒净化完成，控制台绝不回显任何原始弹幕。
-              </p>
-              <div class="stage-actions">
-                <button type="button" id="go-setup" class="btn btn-primary">配置免费 AI 引擎</button>
-                <button type="button" id="go-connect" class="btn btn-glass">接入 B 站 / Kazumi</button>
+
+              <div class="field">
+                <label for="base_url">Base URL</label>
+                <input id="base_url" type="url" required maxlength="300" spellcheck="false" placeholder="https://open.bigmodel.cn/api/paas/v4">
+              </div>
+
+              <div class="field">
+                <div class="label-bar">
+                  <label for="api_key">API Key</label>
+                  <div class="label-actions">
+                    <a id="preset-signup-link" href="#" target="_blank" rel="noreferrer" class="link-quiet" hidden>获取 Key ↗</a>
+                    <button type="button" id="clear-key-btn" class="link-danger" hidden>清除</button>
+                  </div>
+                </div>
+                <input id="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key（留空保留当前）">
               </div>
             </div>
 
-            <!-- Interactive Live Danmaku Shield Visual -->
-            <div class="stage-visual" aria-label="弹幕防剧透原理动态演示">
-              <div class="cinema-frame">
-                <div class="cinema-sky"></div>
-                <div class="cinema-clouds"></div>
-                <!-- Central refractive spoiler-shield beam -->
-                <div class="shield-beam" aria-hidden="true">
-                  <span class="beam-tag">AI 护盾</span>
-                </div>
-                <!-- Floating anime danmaku tracks -->
-                <div class="dm-track track-1">
-                  <span class="dm-chip is-safe">这段作画太神了！！</span>
-                </div>
-                <div class="dm-track track-2">
-                  <span class="dm-chip is-spoiler">剧透：反派其实就是他哥…</span>
-                </div>
-                <div class="dm-track track-3">
-                  <span class="dm-chip is-safe">OP 前奏一响鸡皮疙瘩起来了</span>
-                </div>
-                <div class="dm-track track-4">
-                  <span class="dm-chip is-spoiler">前方高能，下一集要发便当</span>
-                </div>
-                <div class="dm-track track-5">
-                  <span class="dm-chip is-safe">配色好清新，截屏当壁纸</span>
-                </div>
+            <div class="config-right">
+              <div class="toggles">
+                <label class="toggle-item" for="strict">
+                  <span>隐藏疑似剧透</span>
+                  <span class="switch"><input id="strict" type="checkbox" checked><span class="track"></span></span>
+                </label>
+                <label class="toggle-item" for="hide_hype">
+                  <span>隐藏提前预告</span>
+                  <span class="switch"><input id="hide_hype" type="checkbox" checked><span class="track"></span></span>
+                </label>
+                <label class="toggle-item" for="fastpath_enabled">
+                  <span>本地快筛</span>
+                  <span class="switch"><input id="fastpath_enabled" type="checkbox" checked><span class="track"></span></span>
+                </label>
               </div>
-              <div class="cinema-caption">
-                <span class="cap-item"><i class="cap-dot is-mint"></i>安全弹幕清透放行</span>
-                <span class="cap-item"><i class="cap-dot is-rose"></i>剧透与预告遇光幕消散</span>
-              </div>
+
+              <details class="tuning">
+                <summary>高级调优</summary>
+                <div class="row-3">
+                  <div class="field"><label for="concurrency">并发</label><input id="concurrency" type="number" min="1" max="12" value="4" required></div>
+                  <div class="field"><label for="first_batch_size">首包</label><input id="first_batch_size" type="number" min="10" max="200" value="64" required></div>
+                  <div class="field"><label for="batch_size">单批</label><input id="batch_size" type="number" min="20" max="1000" value="180" required></div>
+                </div>
+                <div class="row-3">
+                  <div class="field"><label for="proxy_wait_seconds">代理等待(s)</label><input id="proxy_wait_seconds" type="number" min="0" max="30" value="8" required></div>
+                  <div class="field"><label for="timeout_seconds">超时(s)</label><input id="timeout_seconds" type="number" min="10" max="300" value="45" required></div>
+                  <div class="field"><label for="cache_days">缓存(天)</label><input id="cache_days" type="number" min="1" max="365" value="30" required></div>
+                </div>
+                <div class="field"><label for="cache_hours">弹幕刷新(小时)</label><input id="cache_hours" type="number" min="1" max="168" value="6" required></div>
+              </details>
             </div>
           </div>
 
-          <!-- Quiet setup reminder when unconfigured -->
-          <div id="setup-banner" class="notice-strip" hidden>
-            <div class="notice-copy">
-              <span class="notice-dot" aria-hidden="true"></span>
-              <span>当前还未填入 API Key — 点击上方「配置免费 AI 引擎」选一个官方免费渠道即可开始过滤。</span>
+          <div class="form-foot">
+            <div class="form-btns">
+              <button type="submit" id="save-config" class="btn btn-ink" disabled>已保存</button>
+              <button type="button" id="test-config" class="btn btn-outline" disabled>测试测速</button>
             </div>
+            <span id="config-message" class="feedback" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 3: Connect -->
+      <section id="panel-connect" class="panel" role="tabpanel" aria-labelledby="nav-connect" hidden>
+        <div class="section-top">
+          <h2>接入播放器</h2>
+        </div>
+
+        <div class="connect-grid">
+          <div class="connect-card">
+            <div class="card-head">
+              <h3>Chrome B 站插件</h3>
+              <span id="ext-status-badge" class="status-tag">未连接</span>
+            </div>
+            <ol class="steps">
+              <li><span>1</span>打开 <code>chrome://extensions</code></li>
+              <li><span>2</span>开启右上角「开发者模式」</li>
+              <li><span>3</span>加载 <code>browser-extension</code> 目录</li>
+            </ol>
           </div>
 
-          <!-- Glass KPI Row -->
-          <div class="kpi-row" aria-label="过滤统计">
-            <div class="kpi-item">
-              <span class="kpi-label">已拦截剧透</span>
-              <strong class="kpi-val is-coral" id="stat-hidden">0</strong>
-              <span class="kpi-meta" id="stat-hidden-rate">等待首集弹幕</span>
+          <div class="connect-card">
+            <div class="card-head">
+              <h3>Kazumi 代理</h3>
+              <span class="status-tag is-mint">免装证书</span>
             </div>
-            <div class="kpi-item">
-              <span class="kpi-label">安全放行</span>
-              <strong class="kpi-val is-mint" id="stat-kept">0</strong>
-              <span class="kpi-meta" id="stat-jobs">0 个已完成任务</span>
+            <div class="proxy-row">
+              <input id="proxy-url" type="text" value="http://127.0.0.1:__PROXY_PORT__" readonly>
+              <button type="button" id="copy-proxy" class="btn btn-outline btn-sm">复制</button>
             </div>
-            <div class="kpi-item">
-              <span class="kpi-label">本地快筛免 AI</span>
-              <strong class="kpi-val is-sky" id="stat-fastpath">0%</strong>
-              <span class="kpi-meta" id="stat-fastpath-count">0 条零耗时放行</span>
+            <p id="proxy-error" class="proxy-err" hidden></p>
+            <div class="proxy-meta">
+              <span>请求 <strong id="proxy-requests">0</strong></span>
+              <span>命中 <strong id="proxy-hits">0</strong></span>
             </div>
-            <div class="kpi-item">
-              <span class="kpi-label">平均处理耗时</span>
-              <strong class="kpi-val" id="stat-latency">—</strong>
-              <span class="kpi-meta" id="stat-active-model">未配置模型</span>
-            </div>
+            <ol class="steps">
+              <li><span>1</span>Kazumi 设置 → 网络设置 → 代理</li>
+              <li><span>2</span>填入上方地址并启用</li>
+              <li><span>3</span>停用前先在 Kazumi 关掉代理</li>
+            </ol>
           </div>
-
-          <!-- Tasks Panel -->
-          <section class="glass-panel">
-            <div class="toolbar">
-              <div class="segmented" role="tablist" aria-label="任务视图">
-                <button type="button" id="tab-current" class="seg-btn" role="tab" aria-selected="true" aria-controls="job-panel">
-                  当前任务 <span class="seg-count" id="count-current">0</span>
-                </button>
-                <button type="button" id="tab-history" class="seg-btn" role="tab" aria-selected="false" aria-controls="job-panel" tabindex="-1">
-                  历史记录 <span class="seg-count" id="count-history">0</span>
-                </button>
-              </div>
-              <div class="search-field">
-                <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="9" cy="9" r="5.5"/>
-                  <path d="M13.2 13.2L16.8 16.8"/>
-                </svg>
-                <input id="job-search" type="search" placeholder="筛选视频或集 ID…" aria-label="搜索视频或集 ID" maxlength="100" autocomplete="off">
-              </div>
-            </div>
-
-            <div id="job-panel" role="tabpanel" aria-labelledby="tab-current">
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>来源与视频</th>
-                      <th>状态</th>
-                      <th>进度</th>
-                      <th>放行 / 拦截</th>
-                      <th>耗时</th>
-                      <th class="col-right">操作</th>
-                    </tr>
-                  </thead>
-                  <tbody id="jobs-body"></tbody>
-                </table>
-              </div>
-              <div id="empty-state" class="empty-state">加载中…</div>
-            </div>
-
-            <div id="list-error" class="list-error" hidden>
-              <span>任务列表加载失败</span>
-              <button type="button" id="reload-jobs" class="btn btn-secondary btn-sm">重试</button>
-            </div>
-
-            <nav id="pagination" class="pagination" aria-label="任务分页" hidden>
-              <button type="button" id="previous-page" class="btn btn-ghost btn-sm">上一页</button>
-              <span id="page-number" aria-live="polite">1 / 1</span>
-              <button type="button" id="next-page" class="btn btn-ghost btn-sm">下一页</button>
-            </nav>
-          </section>
-        </section>
-
-        <!-- TAB 2: AI Engine -->
-        <section id="panel-ai" class="view-section" role="tabpanel" aria-labelledby="nav-ai" hidden>
-          <header class="page-header">
-            <div>
-              <h1>AI 引擎与加速</h1>
-              <p class="page-subtitle">只收录经过中文动画弹幕筛选的官方正规渠道与本地模型，不绑定任何特定客户端 CLI。</p>
-            </div>
-            <span class="key-indicator" id="key-status-badge">待填写 API Key</span>
-          </header>
-
-          <section class="glass-panel">
-            <div class="block-head">
-              <h2>精选渠道预设</h2>
-              <span class="block-hint">点击自动填入接口地址、推荐模型与合适并发数</span>
-            </div>
-            <div id="preset-groups" class="preset-grid"></div>
-          </section>
-
-          <section class="glass-panel">
-            <div class="block-head">
-              <h2>接口参数与过滤策略</h2>
-            </div>
-
-            <form id="config-form" novalidate>
-              <div class="config-split">
-                <div class="config-col">
-                  <div class="field-row-2">
-                    <div class="field">
-                      <label for="provider">接口协议</label>
-                      <select id="provider">
-                        <option value="openai_compatible">OpenAI 兼容 API</option>
-                        <option value="gemini">Google Gemini 原生 API</option>
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label for="model">模型名称</label>
-                      <input id="model" type="text" required maxlength="120" spellcheck="false" placeholder="glm-4-flash">
-                    </div>
-                  </div>
-
-                  <div class="field">
-                    <label for="base_url">API Base URL</label>
-                    <input id="base_url" type="url" required maxlength="300" spellcheck="false" placeholder="https://open.bigmodel.cn/api/paas/v4">
-                  </div>
-
-                  <div class="field">
-                    <div class="label-bar">
-                      <label for="api_key">API Key</label>
-                      <div class="label-links">
-                        <a id="preset-signup-link" href="#" target="_blank" rel="noreferrer" class="text-link" hidden>前往官网获取 Key ↗</a>
-                        <button type="button" id="clear-key-btn" class="link-danger" hidden>清除已存密钥</button>
-                      </div>
-                    </div>
-                    <input id="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key（留空则保留当前已保存密钥）">
-                    <p class="field-note">密钥独立保存在本机 data/secrets.json，前端仅显示脱敏状态。</p>
-                  </div>
-                </div>
-
-                <div class="config-col">
-                  <div class="toggle-group">
-                    <label class="toggle-row" for="strict">
-                      <span class="toggle-text">
-                        <strong>严格模式</strong>
-                        <small>隐藏不确定的疑似剧透，宁可多藏也不误放。</small>
-                      </span>
-                      <span class="switch">
-                        <input id="strict" type="checkbox" checked>
-                        <span class="switch-track" aria-hidden="true"></span>
-                      </span>
-                    </label>
-
-                    <label class="toggle-row" for="hide_hype">
-                      <span class="toggle-text">
-                        <strong>拦截提前预告</strong>
-                        <small>隐藏“前方高能”“刀子来了”“名场面要来了”。</small>
-                      </span>
-                      <span class="switch">
-                        <input id="hide_hype" type="checkbox" checked>
-                        <span class="switch-track" aria-hidden="true"></span>
-                      </span>
-                    </label>
-
-                    <label class="toggle-row" for="fastpath_enabled">
-                      <span class="toggle-text">
-                        <strong>本地 0 毫秒快筛</strong>
-                        <small>纯笑声、颜文字、打卡等零风险弹幕免发 AI。</small>
-                      </span>
-                      <span class="switch">
-                        <input id="fastpath_enabled" type="checkbox" checked>
-                        <span class="switch-track" aria-hidden="true"></span>
-                      </span>
-                    </label>
-                  </div>
-
-                  <details class="tuning-drawer">
-                    <summary>并发、批处理与缓存调优</summary>
-                    <div class="field-row-3">
-                      <div class="field">
-                        <label for="concurrency">并发数</label>
-                        <input id="concurrency" type="number" min="1" max="12" value="4" required>
-                      </div>
-                      <div class="field">
-                        <label for="first_batch_size">首包条数</label>
-                        <input id="first_batch_size" type="number" min="10" max="200" value="64" required>
-                      </div>
-                      <div class="field">
-                        <label for="batch_size">单批条数</label>
-                        <input id="batch_size" type="number" min="20" max="1000" value="180" required>
-                      </div>
-                    </div>
-                    <div class="field-row-3">
-                      <div class="field">
-                        <label for="proxy_wait_seconds">代理等待(秒)</label>
-                        <input id="proxy_wait_seconds" type="number" min="0" max="30" value="8" required>
-                      </div>
-                      <div class="field">
-                        <label for="timeout_seconds">超时(秒)</label>
-                        <input id="timeout_seconds" type="number" min="10" max="300" value="45" required>
-                      </div>
-                      <div class="field">
-                        <label for="cache_days">缓存(天)</label>
-                        <input id="cache_days" type="number" min="1" max="365" value="30" required>
-                      </div>
-                    </div>
-                    <div class="field">
-                      <label for="cache_hours">弹幕源自动刷新间隔（小时）</label>
-                      <input id="cache_hours" type="number" min="1" max="168" value="6" required>
-                    </div>
-                  </details>
-                </div>
-              </div>
-
-              <div class="form-footer">
-                <div class="form-buttons">
-                  <button type="submit" id="save-config" class="btn btn-primary" disabled>已保存</button>
-                  <button type="button" id="test-config" class="btn btn-secondary" disabled>测试连接 & 测速</button>
-                </div>
-                <div id="config-message" class="form-feedback" role="status" aria-live="polite"></div>
-              </div>
-            </form>
-          </section>
-        </section>
-
-        <!-- TAB 3: Connect -->
-        <section id="panel-connect" class="view-section" role="tabpanel" aria-labelledby="nav-connect" hidden>
-          <header class="page-header">
-            <div>
-              <h1>客户端接入</h1>
-              <p class="page-subtitle">在浏览器看 B 站番剧，或用官方 Kazumi 客户端追番，两种方式共享同一套本地缓存。</p>
-            </div>
-          </header>
-
-          <div class="connect-columns">
-            <section class="glass-panel connect-pane">
-              <div class="pane-head">
-                <h2>Chrome B 站插件</h2>
-                <span id="ext-status-badge" class="state-chip">等待连接</span>
-              </div>
-              <p class="pane-lead">
-                在 B 站视频与番剧页手动开启保护。按播放时间切出小首包优先处理，通常 1–2 秒即可看到首批安全弹幕。
-              </p>
-              <ol class="guide-steps">
-                <li><span class="step-num">1</span><span>在 Chrome 地址栏打开 <code>chrome://extensions</code>。</span></li>
-                <li><span class="step-num">2</span><span>开启右上角「开发者模式」，点击「加载已解压的扩展程序」。</span></li>
-                <li><span class="step-num">3</span><span>选择本项目下的 <code>browser-extension</code> 目录，打开 B 站视频点击插件图标即可。</span></li>
-              </ol>
-            </section>
-
-            <section class="glass-panel connect-pane">
-              <div class="pane-head">
-                <h2>Kazumi / 弹弹play 代理</h2>
-                <span class="state-chip is-sky">仅拦截弹弹play 源</span>
-              </div>
-              <p class="pane-lead">
-                配合官方 Kazumi 应用内代理使用，无需向系统安装根证书。大多数单集首次打开即可在数秒内直接带过滤弹幕播放。
-              </p>
-
-              <div class="proxy-box">
-                <label for="proxy-url">应用内 HTTP 代理地址</label>
-                <div class="proxy-input-row">
-                  <input id="proxy-url" type="text" value="http://127.0.0.1:__PROXY_PORT__" readonly>
-                  <button type="button" id="copy-proxy" class="btn btn-secondary btn-sm">复制</button>
-                </div>
-                <p id="proxy-error" class="proxy-error" hidden></p>
-                <div class="proxy-stats">
-                  <span>代理请求 <strong id="proxy-requests">0</strong></span>
-                  <span>缓存命中 <strong id="proxy-hits">0</strong></span>
-                </div>
-              </div>
-
-              <ol class="guide-steps">
-                <li><span class="step-num">1</span><span>在 Kazumi 进入「我的 / 设置 → 网络设置 → 代理配置」。</span></li>
-                <li><span class="step-num">2</span><span>填入上方代理地址并启用（保持 Windows 系统代理不变）。</span></li>
-                <li><span class="step-num">3</span><span>停用本工具前，请先在 Kazumi 中关闭代理开关。</span></li>
-              </ol>
-            </section>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   </div>
 
