@@ -34,7 +34,7 @@
     "tier": "free_cloud",
     "region": "需海外网络",
     "base_url": "https://generativelanguage.googleapis.com/v1beta",
-    "model": "gemini-2.5-flash-lite",
+    "model": "gemini-3.5-flash-lite",
     "requires_key": true,
     "recommended_concurrency": 3,
     "signup_url": "https://aistudio.google.com/apikey",

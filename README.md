@@ -29,7 +29,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **官方免费** | **智谱 BigModel** | `glm-4-flash` | 国内直连 | 官方免费模型，中文动画语境与 JSON 稳定性良好 | [获取 Key](https://open.bigmodel.cn/) |
 | **官方免费** | **硅基流动 SiliconFlow** | `Qwen/Qwen2.5-7B-Instruct` | 国内直连 | 免费 Qwen 小模型，中文二次元梗理解优秀 | [获取 Key](https://cloud.siliconflow.cn/) |
-| **官方免费** | **Google AI Studio** | `gemini-2.5-flash-lite` | 需海外网络 | 二次元语境极强，原生 JSON Schema 最稳，速度极快 | [获取 Key](https://aistudio.google.com/apikey) |
+| **官方免费** | **Google AI Studio** | `gemini-3.5-flash-lite` | 需海外网络 | 二次元语境极强，原生 JSON Schema 最稳，速度极快 | [获取 Key](https://aistudio.google.com/apikey) |
 | **本地离线** | **Ollama** | `qwen2.5:7b` | 完全离线 | 零费用、无 RPM 限制，推荐 7B–14B 模型 | [官网](https://ollama.com/) |
 | **本地离线** | **LM Studio** | `qwen2.5-7b-instruct` | 完全离线 | 开箱即用的本地 OpenAI 兼容服务 | [官网](https://lmstudio.ai/) |
 | **低价主力** | **DeepSeek** | `deepseek-chat` | 国内直连 | 中文隐晦剧透准确率天花板，刷 50 集约几毛钱 | [获取 Key](https://platform.deepseek.com/) |
