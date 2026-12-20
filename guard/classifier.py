@@ -159,7 +159,7 @@ class HttpClassifier:
         if not texts:
             return []
         if settings.requires_api_key() and not api_key.strip():
-            raise ClassifierError("尚未配置 API Key，请前往「AI 与加速」页面填写。")
+            raise ClassifierError("还没填 API Key，请先在「AI 引擎」页面填写。")
 
         augmented, canary_pos = _inject_canary(texts) if use_canary else (texts, None)
         user_prompt = build_user_prompt(augmented, settings)

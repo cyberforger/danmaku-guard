@@ -59,7 +59,7 @@ async def run(data_dir: Path, proxy_port: int, web_port: int, open_browser: bool
         asyncio.create_task(service.shutdown.wait()),
         asyncio.create_task(service.run_maintenance()),
     ]
-    print(f"Danmaku Guard Control Page: http://127.0.0.1:{web_port}", flush=True)
+    print(f"MakuPop Control Page      : http://127.0.0.1:{web_port}", flush=True)
     print(f"Kazumi / Dandanplay Proxy : http://127.0.0.1:{proxy_port}", flush=True)
     print("Keep this window running while watching. Press Ctrl+C to stop.", flush=True)
     try:
@@ -90,7 +90,7 @@ async def run(data_dir: Path, proxy_port: int, web_port: int, open_browser: bool
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Danmaku Guard — AI anti-spoiler danmaku filter")
+    parser = argparse.ArgumentParser(description="MakuPop — AI anti-spoiler danmaku filter")
     parser.add_argument(
         "--data-dir", type=Path, default=Path(__file__).resolve().parents[1] / "data"
     )
