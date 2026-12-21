@@ -86,6 +86,7 @@ class GuardService:
         self.cache_hits = 0
         self.last_request: float | None = None
         self.last_browser_connect: float | None = None
+        self.last_mpv_connect: float | None = None
         self.last_proxy_error: str | None = None
         self.last_proxy_diagnostic: dict | None = None
 

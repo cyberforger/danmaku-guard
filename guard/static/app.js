@@ -352,11 +352,12 @@
 
       const tag = document.createElement('span');
       tag.className = 'source-tag';
-      tag.textContent = item.origin === 'bilibili' ? 'B站' : 'Kazumi';
+      tag.textContent =
+        item.origin === 'bilibili' ? 'B站' : item.origin === 'mpv' ? 'MPV' : 'Kazumi';
 
       const name = document.createElement('span');
       name.className = 'ep-name';
-      name.textContent = item.episode.replace(/^(B站|Kazumi)\s+/, '');
+      name.textContent = item.episode.replace(/^(B站|Kazumi|MPV)\s+/, '');
       name.title = item.episode;
 
       titleRow.append(tag, name);
@@ -544,6 +545,17 @@
         extBadge.className = 'status-tag';
       }
 
+      const mpvBadge = el('mpv-status-badge');
+      if (mpvBadge) {
+        if (state.last_mpv_connect) {
+          mpvBadge.textContent = '已连接';
+          mpvBadge.className = 'status-tag is-mint';
+        } else {
+          mpvBadge.textContent = '未连接';
+          mpvBadge.className = 'status-tag';
+        }
+      }
+
       await loadGroups();
     } catch {
       el('connection-pill').className = 'model-chip is-offline';
@@ -636,6 +648,17 @@
     } catch {
       el('proxy-url').focus();
       el('proxy-url').select();
+    }
+  });
+
+  el('copy-mpv')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(el('mpv-config-line').value);
+      el('copy-mpv').textContent = '已复制';
+      setTimeout(() => { el('copy-mpv').textContent = '复制'; }, 1600);
+    } catch {
+      el('mpv-config-line').focus();
+      el('mpv-config-line').select();
     }
   });
 

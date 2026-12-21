@@ -9,8 +9,10 @@ from typing import Any
 
 from guard.fastpath import normalize_text
 
-GROUP_KEY = """CASE WHEN source LIKE 'bilibili/cid/%/segment/%'
-    THEN substr(source, 1, instr(source, '/segment/') - 1)
+GROUP_KEY = """CASE
+    WHEN source LIKE 'bilibili/cid/%/segment/%'
+        THEN substr(source, 1, instr(source, '/segment/') - 1)
+    WHEN source LIKE 'mpv/%' THEN 'mpv/' || episode
     ELSE 'kazumi/' || episode END"""
 JOB_COLUMNS = (
     "id,source,episode,state,total,done,kept,hidden,fastpath_hits,duration_ms,error,created,updated"
@@ -284,10 +286,14 @@ class Store:
                 MAX(updated) AS updated,
                 SUM(state='queued') AS queued, SUM(state='processing') AS processing,
                 SUM(state='failed') AS failed,
-                CASE WHEN source LIKE 'bilibili/cid/%/segment/%'
-                    THEN 'bilibili' ELSE 'kazumi' END AS origin,
-                CASE WHEN source LIKE 'bilibili/cid/%/segment/%'
-                    THEN 'B站 ' || substr({GROUP_KEY}, 14)
+                CASE
+                    WHEN source LIKE 'bilibili/cid/%/segment/%' THEN 'bilibili'
+                    WHEN source LIKE 'mpv/%' THEN 'mpv'
+                    ELSE 'kazumi' END AS origin,
+                CASE
+                    WHEN source LIKE 'bilibili/cid/%/segment/%'
+                        THEN 'B站 ' || substr({GROUP_KEY}, 14)
+                    WHEN source LIKE 'mpv/%' THEN 'MPV ' || episode
                     ELSE 'Kazumi ' || episode END AS episode
             FROM jobs GROUP BY key)"""
         active = "(queued+processing+failed)>0"

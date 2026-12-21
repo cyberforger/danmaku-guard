@@ -14,6 +14,7 @@ from guard import __version__
 from guard.browser import install_browser_routes
 from guard.classifier import ClassifierError
 from guard.config import ProviderKind, Settings, load_presets
+from guard.mpv import install_mpv_routes
 from guard.service import GuardService
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -49,8 +50,10 @@ def create_app(service: GuardService, proxy_port: int, web_port: int) -> FastAPI
         expected = {f"127.0.0.1:{web_port}", f"localhost:{web_port}", "testserver"}
         if request.headers.get("host") not in expected:
             return JSONResponse({"detail": "仅允许本机访问。"}, status_code=403)
-        if request.method != "GET" and not secrets.compare_digest(
-            request.headers.get("x-guard-token", ""), token
+        if (
+            request.method != "GET"
+            and request.url.path != "/mpv/api/v2/match"
+            and not secrets.compare_digest(request.headers.get("x-guard-token", ""), token)
         ):
             return JSONResponse({"detail": "请从本地控制页操作。"}, status_code=403)
         response = await call_next(request)
@@ -66,7 +69,11 @@ def create_app(service: GuardService, proxy_port: int, web_port: int) -> FastAPI
     @app.get("/", response_class=HTMLResponse)
     async def index():
         document = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-        return document.replace("__GUARD_TOKEN__", token).replace("__PROXY_PORT__", str(proxy_port))
+        return (
+            document.replace("__GUARD_TOKEN__", token)
+            .replace("__PROXY_PORT__", str(proxy_port))
+            .replace("__WEB_PORT__", str(web_port))
+        )
 
     @app.get("/static/styles.css")
     async def styles():
@@ -105,6 +112,7 @@ def create_app(service: GuardService, proxy_port: int, web_port: int) -> FastAPI
             "cache_hits": service.cache_hits,
             "last_request": service.last_request,
             "last_browser_connect": service.last_browser_connect,
+            "last_mpv_connect": service.last_mpv_connect,
             "last_proxy_error": service.last_proxy_error,
             "last_proxy_diagnostic": service.last_proxy_diagnostic,
             "stats": service.store.summary_stats(),
@@ -194,4 +202,5 @@ def create_app(service: GuardService, proxy_port: int, web_port: int) -> FastAPI
         return {"ok": True}
 
     install_browser_routes(app, service, token)
+    install_mpv_routes(app, service)
     return app

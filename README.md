@@ -66,6 +66,14 @@
 2. 代理地址填入 `http://127.0.0.1:17860`，保存并启用（保持系统代理不变，**无需安装 Windows 根证书**）。
 3. 停用本工具前，请先在 Kazumi 中关闭代理，再点击控制台「停止服务」或双击 `Stop.cmd`。
 
+#### 方式 C：MPV Lazy (`uosc_danmaku`)
+1. 打开 `mpv-lazy\portable_config\script-opts\uosc_danmaku.conf`。
+2. 添加一行配置并保存：
+   ```ini
+   api_server=http://127.0.0.1:17861/mpv
+   ```
+3. 无需修改任何 Lua 脚本、无需代理或证书，直接打开视频即可自动享受防剧透弹幕。
+
 ---
 
 ## 目录结构

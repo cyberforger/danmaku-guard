@@ -262,6 +262,22 @@
               <li><span>3</span>停用前先在 Kazumi 关掉代理</li>
             </ol>
           </div>
+
+          <div class="connect-card">
+            <div class="card-head">
+              <h3>MPV Lazy</h3>
+              <span id="mpv-status-badge" class="status-tag">未连接</span>
+            </div>
+            <div class="proxy-row">
+              <input id="mpv-config-line" type="text" value="api_server=http://127.0.0.1:__WEB_PORT__/mpv" readonly>
+              <button type="button" id="copy-mpv" class="btn btn-outline btn-sm">复制</button>
+            </div>
+            <ol class="steps">
+              <li><span>1</span>打开 <code>uosc_danmaku.conf</code></li>
+              <li><span>2</span>粘贴上方配置行并保存</li>
+              <li><span>3</span>打开视频自动过滤弹幕</li>
+            </ol>
+          </div>
         </div>
       </section>
     </main>
