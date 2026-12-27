@@ -15,7 +15,7 @@ class FakeClassifier:
     async def aclose(self):
         pass
 
-    async def classify(self, texts, settings, api_key, *, use_canary=True):
+    async def classify(self, texts, settings, api_key, *, use_canary=True, max_attempts=5):
         return ["spoiler" if "死" in t or "剧透" in t else "safe" for t in texts]
 
 

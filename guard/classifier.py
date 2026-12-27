@@ -135,6 +135,32 @@ def _strip_and_verify_canary(labels: list[str], canary_pos: int | None) -> list[
     return [*labels[:canary_pos], *labels[canary_pos + 1 :]]
 
 
+def _extract_api_error_detail(response: httpx.Response) -> tuple[str, str]:
+    """Extract only short safe upstream error code/message (never echoes prompt/danmaku)."""
+    try:
+        data = response.json()
+        err = data.get("error") if isinstance(data, dict) else None
+        if isinstance(err, dict):
+            code = str(err.get("code") or "").strip()
+            msg = str(err.get("message") or "").strip()
+            return code[:40], msg[:140]
+        if isinstance(data, dict):
+            code = str(data.get("code") or "").strip()
+            msg = str(data.get("message") or data.get("msg") or "").strip()
+            return code[:40], msg[:140]
+    except ValueError:
+        pass
+    return "", ""
+
+
+def _is_non_retryable_429(code: str, msg: str) -> bool:
+    combined = f"{code} {msg}".lower()
+    return any(
+        needle in combined
+        for needle in ("1113", "insufficient_quota", "余额不足", "欠费", "无可用资源包", "billing")
+    )
+
+
 class HttpClassifier:
     """Async HTTP classifier supporting OpenAI-compatible APIs and native Gemini API."""
 
@@ -157,6 +183,7 @@ class HttpClassifier:
         api_key: str,
         *,
         use_canary: bool = True,
+        max_attempts: int = 5,
     ) -> list[str]:
         if not texts:
             return []
@@ -167,9 +194,13 @@ class HttpClassifier:
         user_prompt = build_user_prompt(augmented, settings)
 
         if settings.provider == "gemini":
-            raw = await self._call_gemini(user_prompt, settings, api_key)
+            raw = await self._call_gemini(
+                user_prompt, settings, api_key, max_attempts=max_attempts
+            )
         else:
-            raw = await self._call_openai_compatible(user_prompt, settings, api_key)
+            raw = await self._call_openai_compatible(
+                user_prompt, settings, api_key, max_attempts=max_attempts
+            )
 
         labels = parse_sparse_decisions(raw, len(augmented))
         return _strip_and_verify_canary(labels, canary_pos)
@@ -181,12 +212,12 @@ class HttpClassifier:
         headers: dict[str, str],
         payload: dict[str, Any],
         timeout: float,
+        max_attempts: int = 5,
     ) -> httpx.Response:
-        max_attempts = 5
         backoff_steps = (2.5, 5.0, 10.0, 18.0)
         for attempt in range(max_attempts):
             wait = self._cooldown_until - time.monotonic()
-            if wait > 0:
+            if wait > 0 and max_attempts > 1:
                 await asyncio.sleep(wait + random.uniform(0, 0.25))
             try:
                 response = await self._client.post(
@@ -206,13 +237,24 @@ class HttpClassifier:
             if response.status_code not in _RETRYABLE_STATUSES:
                 return response
 
+            code, detail = _extract_api_error_detail(response)
+            if response.status_code == 429 and _is_non_retryable_429(code, detail):
+                suffix = f"（{code}: {detail}）" if code and detail else f"（{detail or code}）"
+                raise ClassifierError(f"AI 账户余额不足或套餐不匹配{suffix}")
+
             if attempt == max_attempts - 1:
+                if code and detail:
+                    suffix = f"（{code}: {detail}）"
+                elif detail:
+                    suffix = f"（{detail}）"
+                else:
+                    suffix = ""
                 if response.status_code == 429:
                     raise RateLimitError(
-                        "AI 接口触发速率限制（HTTP 429），建议适当调低并发数后重试。"
+                        f"AI 接口触发速率限制（HTTP 429）{suffix}，建议调低并发数或更换模型。"
                     )
                 raise ClassifierError(
-                    f"AI 接口暂时不可用（HTTP {response.status_code}），请稍后重试。"
+                    f"AI 接口暂时不可用（HTTP {response.status_code}）{suffix}，请稍后重试。"
                 )
 
             retry_after = response.headers.get("retry-after")
@@ -230,7 +272,12 @@ class HttpClassifier:
         raise ClassifierError("AI 接口请求失败。")
 
     async def _call_openai_compatible(
-        self, user_prompt: str, settings: Settings, api_key: str
+        self,
+        user_prompt: str,
+        settings: Settings,
+        api_key: str,
+        *,
+        max_attempts: int = 5,
     ) -> str:
         url = settings.base_url.rstrip("/") + "/chat/completions"
         headers = {"Content-Type": "application/json"}
@@ -247,7 +294,11 @@ class HttpClassifier:
         }
         payload = {**base_payload, "response_format": {"type": "json_object"}}
         response = await self._post_with_backoff(
-            url, headers=headers, payload=payload, timeout=float(settings.timeout_seconds)
+            url,
+            headers=headers,
+            payload=payload,
+            timeout=float(settings.timeout_seconds),
+            max_attempts=max_attempts,
         )
         # Some local servers reject response_format=json_object; retry cleanly without it.
         if response.status_code == 400:
@@ -258,6 +309,7 @@ class HttpClassifier:
                     headers=headers,
                     payload=base_payload,
                     timeout=float(settings.timeout_seconds),
+                    max_attempts=max_attempts,
                 )
 
         self._check_http_error(response)
@@ -270,7 +322,14 @@ class HttpClassifier:
         except (ValueError, KeyError, IndexError, TypeError) as error:
             raise BatchOutputError("AI 接口返回结构异常，本批未放行。") from error
 
-    async def _call_gemini(self, user_prompt: str, settings: Settings, api_key: str) -> str:
+    async def _call_gemini(
+        self,
+        user_prompt: str,
+        settings: Settings,
+        api_key: str,
+        *,
+        max_attempts: int = 5,
+    ) -> str:
         base = settings.base_url.rstrip("/")
         model = settings.model.strip()
         if model.startswith("models/"):
@@ -290,7 +349,11 @@ class HttpClassifier:
             },
         }
         response = await self._post_with_backoff(
-            url, headers=headers, payload=payload, timeout=float(settings.timeout_seconds)
+            url,
+            headers=headers,
+            payload=payload,
+            timeout=float(settings.timeout_seconds),
+            max_attempts=max_attempts,
         )
         self._check_http_error(response)
         try:
@@ -308,10 +371,12 @@ class HttpClassifier:
     def _check_http_error(response: httpx.Response) -> None:
         if response.status_code == 200:
             return
+        code, detail = _extract_api_error_detail(response)
+        suffix = f"（{code}: {detail}）" if code and detail else (f"（{detail}）" if detail else "")
         if response.status_code in {401, 403}:
-            raise ClassifierError("API Key 无效或无权限（HTTP 401/403），请检查密钥配置。")
+            raise ClassifierError(f"API Key 无效或无权限（HTTP {response.status_code}）{suffix}")
         if response.status_code == 404:
-            raise ClassifierError("找不到该模型或接口地址（HTTP 404），请检查 Base URL 和模型名。")
+            raise ClassifierError(f"找不到该模型或接口地址（HTTP 404）{suffix}")
         if response.status_code == 429:
-            raise RateLimitError("AI 接口触发速率限制（HTTP 429），请稍后重试或调低并发数。")
-        raise ClassifierError(f"AI 接口返回错误（HTTP {response.status_code}），请检查模型配置。")
+            raise RateLimitError(f"AI 接口触发速率限制（HTTP 429）{suffix}")
+        raise ClassifierError(f"AI 接口返回错误（HTTP {response.status_code}）{suffix}")

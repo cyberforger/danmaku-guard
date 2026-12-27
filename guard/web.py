@@ -174,6 +174,7 @@ def create_app(service: GuardService, proxy_port: int, web_port: int) -> FastAPI
                 service.settings,
                 service.api_key,
                 use_canary=False,
+                max_attempts=1,
             )
         except Exception as error:
             message = str(error) if isinstance(error, ClassifierError) else "模型连接测试失败。"
